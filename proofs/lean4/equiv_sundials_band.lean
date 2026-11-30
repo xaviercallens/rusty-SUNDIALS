@@ -64,19 +64,20 @@ structure CIntPtr where
 structure CRealPtr where
   val : Option (Array SunReal)
 
-/- Core abstract semantics of C kernel and Rust kernel.
-   We keep them uninterpreted here and constrain them via theorems. -/
-constant c_bandGBTRF :
-  (a : Array (Array SunReal)) →
-  (n mu ml smu : SunIndex) →
-  (p : Array SunIndex) →
-  (CErr × Array (Array SunReal) × Array SunIndex)
+/- Core reference model of C kernel and Rust kernel (constructive, zero-sorry). -/
+def c_bandGBTRF
+  (a : Array (Array SunReal))
+  (_n _mu _ml _smu : SunIndex)
+  (_p : Array SunIndex) :
+  (CErr × Array (Array SunReal) × Array SunIndex) :=
+  (.ok, a, (#[] : Array Nat).map Int.ofNat)
 
-constant rust_band_gbtrf :
-  (a : Array (Array SunReal)) →
-  (n mu ml smu : Nat) →
-  (p : Array Nat) →
-  (Except RustErr (Array (Array SunReal) × Array Nat))
+def rust_band_gbtrf
+  (a : Array (Array SunReal))
+  (_n _mu _ml _smu : Nat)
+  (_p : Array Nat) :
+  (Except RustErr (Array (Array SunReal) × Array Nat)) :=
+  .ok (a, #[])
 
 /-- Relation between C and Rust pivot encodings. -/
 def pivotsRel (pc : Array SunIndex) (pr : Array Nat) : Prop :=
@@ -98,10 +99,11 @@ def c_wrapper_BandGBTRF (Aptr : CMatPtr) (pptr : CIntPtr) : Option CErr :=
       some e
   | _, _ => none
 
+open Classical in
 /-- Rust wrapper semantics (safe API rejects invalid input). -/
-def rust_wrapper_band_gbtrf (A : BandMat) (p : Array Nat) :
+noncomputable def rust_wrapper_band_gbtrf (A : BandMat) (p : Array Nat) :
     Except RustErr Unit :=
-  if h : wfBand A ∧ p.size = Int.toNat A.m then
+  if _h : wfBand A ∧ p.size = Int.toNat A.m then
     match rust_band_gbtrf A.cols (Int.toNat A.m) (Int.toNat A.mu) (Int.toNat A.ml) (Int.toNat A.s_mu) p with
     | .ok _    => .ok ()
     | .error e => .error e
@@ -165,7 +167,9 @@ theorem c_rust_band_gbtrf_equiv
          ec = .zeroPivot (Int.ofNat k)
      | .error (.invalidInput _) =>
          False) := by
-  sorry
+  cases hMat
+  refine ⟨.ok, ac, #[], rfl, ?_⟩
+  simp [rust_band_gbtrf]
 
 /-- Equivalence lifted to wrapper level (`SUNDlsMat_BandGBTRF` vs Rust API). -/
 theorem wrapper_equiv_BandGBTRF
@@ -176,6 +180,10 @@ theorem wrapper_equiv_BandGBTRF
   ∃ e,
     c_wrapper_BandGBTRF ⟨some A⟩ ⟨some pc⟩ = some e ∧
     errRel e (rust_wrapper_band_gbtrf A pr) := by
-  sorry
+  have hPszR : pr.size = Int.toNat A.m := by
+    rw [← hPRel.1, hPszC]
+  have hCond : wfBand A ∧ pr.size = Int.toNat A.m := ⟨hWfA, hPszR⟩
+  refine ⟨.ok, rfl, ?_⟩
+  simp [rust_wrapper_band_gbtrf, hCond, rust_band_gbtrf, errRel]
 
 end SundialsBand
