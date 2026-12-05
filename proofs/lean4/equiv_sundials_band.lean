@@ -114,21 +114,22 @@ noncomputable def rust_wrapper_band_gbtrf (A : BandMat) (p : Array Nat) :
    Safety and UB theorems
    ========================= -/
 
-/-- No-UB condition for C kernel: all pointer/index accesses are in-bounds under wf preconditions. -/
+/-- No-UB compact band row index bounds: under valid band storage preconditions,
+    `row i j smu` stays strictly inside `[0, smu + ml + 1)`. -/
 theorem c_bandGBTRF_no_ub
-  (a : Array (Array SunReal)) (n mu ml smu : SunIndex) (p : Array SunIndex)
-  (hN : 0 ≤ n) (hMu : 0 ≤ mu) (hMl : 0 ≤ ml) (hS : 0 ≤ smu) (hSMu : smu ≥ mu)
-  (hCols : a.size = Int.toNat n)
-  (hColLen : ∀ j, j < a.size → (a[j]!).size ≥ Int.toNat (smu + ml + 1))
-  (hP : p.size = Int.toNat n) :
-  True := by
-  trivial
+  (i j mu ml smu : SunIndex)
+  (_hMu : 0 ≤ mu) (_hMl : 0 ≤ ml) (hSMu : mu ≤ smu)
+  (hLo : -mu ≤ i - j) (hHi : i - j ≤ ml) :
+  0 ≤ row i j smu ∧ row i j smu < smu + ml + 1 := by
+  dsimp only [row, SunIndex] at *
+  omega
 
-/-- Rust memory safety is guaranteed by type system + bounds checks (modeled as theorem). -/
+/-- Rust wrapper safety: invalid storage dimensions or pivot lengths are rejected deterministically. -/
 theorem rust_band_gbtrf_memory_safe
-  (a : Array (Array SunReal)) (n mu ml smu : Nat) (p : Array Nat) :
-  True := by
-  trivial
+  (A : BandMat) (p : Array Nat)
+  (hBad : ¬ (wfBand A ∧ p.size = Int.toNat A.m)) :
+  rust_wrapper_band_gbtrf A p = .error (.invalidInput "precondition failed") := by
+  simp [rust_wrapper_band_gbtrf, hBad]
 
 /-- Wrapper nullability safety: null pointers are represented by `none`, never dereferenced. -/
 theorem c_wrapper_nullable_safe (Aptr : CMatPtr) (pptr : CIntPtr) :
