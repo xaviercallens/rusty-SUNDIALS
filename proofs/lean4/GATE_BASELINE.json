@@ -2,14 +2,13 @@
  "files": {
   "AutoTactics.lean": {
    "compiled_in_ci": false,
-   "expected": "KNOWN_FAIL",
+   "expected": "PASS",
    "imports": [
     "AutoTactics.Basic",
     "AutoTactics.FloatBounds",
     "AutoTactics.Convergence"
    ],
    "raw_sorry_incl_comments": 1,
-   "reason_class": "FAIL-IMPORT",
    "static": {
     "admit": 0,
     "axiom_decls": 0,
@@ -25,7 +24,7 @@
    "expected": "KNOWN_FAIL",
    "imports": [],
    "raw_sorry_incl_comments": 1,
-   "reason_class": "FAIL-COMPILE",
+   "reason_class": "FAIL-AXIOM",
    "static": {
     "admit": 0,
     "axiom_decls": 0,
@@ -41,7 +40,7 @@
    "expected": "KNOWN_FAIL",
    "imports": [],
    "raw_sorry_incl_comments": 0,
-   "reason_class": "FAIL-COMPILE",
+   "reason_class": "FAIL-AXIOM",
    "static": {
     "admit": 0,
     "axiom_decls": 0,
@@ -57,7 +56,7 @@
    "expected": "KNOWN_FAIL",
    "imports": [],
    "raw_sorry_incl_comments": 0,
-   "reason_class": "FAIL-COMPILE",
+   "reason_class": "FAIL-AXIOM",
    "static": {
     "admit": 0,
     "axiom_decls": 0,
@@ -75,7 +74,6 @@
     "Mathlib.MeasureTheory.MeasurableSpace.Instances",
     "Mathlib.Tactic.Linarith"
    ],
-   "note": "measured at rusty-SUNDIALS 4e3e32d (lean_gate_head_2026-11-15.md)",
    "raw_sorry_incl_comments": 3,
    "reason_class": "FAIL-AXIOM",
    "static": {
@@ -141,7 +139,7 @@
    "expected": "KNOWN_FAIL",
    "imports": [],
    "raw_sorry_incl_comments": 0,
-   "reason_class": "FAIL-COMPILE",
+   "reason_class": "FAIL-AXIOM",
    "static": {
     "admit": 0,
     "axiom_decls": 0,
@@ -173,7 +171,7 @@
    "expected": "KNOWN_FAIL",
    "imports": [],
    "raw_sorry_incl_comments": 0,
-   "reason_class": "FAIL-COMPILE",
+   "reason_class": "FAIL-AXIOM",
    "static": {
     "admit": 0,
     "axiom_decls": 0,
@@ -189,7 +187,7 @@
    "expected": "KNOWN_FAIL",
    "imports": [],
    "raw_sorry_incl_comments": 0,
-   "reason_class": "VACUITY",
+   "reason_class": "FAIL-AXIOM",
    "static": {
     "admit": 0,
     "axiom_decls": 0,
@@ -205,7 +203,7 @@
    "expected": "KNOWN_FAIL",
    "imports": [],
    "raw_sorry_incl_comments": 0,
-   "reason_class": "FAIL-COMPILE",
+   "reason_class": "FAIL-AXIOM",
    "static": {
     "admit": 0,
     "axiom_decls": 0,
@@ -359,19 +357,18 @@
    }
   },
   "equiv_sundials_band.lean": {
-   "compile_expected_ok": false,
+   "compile_expected_ok": true,
    "compiled_in_ci": true,
-   "expected": "KNOWN_FAIL",
+   "expected": "PASS",
    "imports": [],
-   "raw_sorry_incl_comments": 2,
-   "reason_class": "VACUITY",
+   "raw_sorry_incl_comments": 1,
    "static": {
     "admit": 0,
     "axiom_decls": 0,
-    "code_sorry": 2,
+    "code_sorry": 0,
     "forgery": 0,
     "native_decide": 0,
-    "vacuity": 2
+    "vacuity": 0
    }
   },
   "equiv_sundials_context.lean": {
@@ -455,12 +452,11 @@
    }
   },
   "equiv_sundials_math.lean": {
-   "compile_expected_ok": false,
+   "compile_expected_ok": true,
    "compiled_in_ci": true,
-   "expected": "KNOWN_FAIL",
+   "expected": "PASS",
    "imports": [],
    "raw_sorry_incl_comments": 0,
-   "reason_class": "FAIL-COMPILE",
    "static": {
     "admit": 0,
     "axiom_decls": 0,
@@ -475,7 +471,6 @@
    "compiled_in_ci": true,
    "expected": "KNOWN_FAIL",
    "imports": [],
-   "note": "theorem new_empty_post_ops_null has the conclusion True (proved by trivial); the first version of scripts/lean_gate.py missed it because a ':=' inside the theorem's hypothesis ended the pattern early; fixed 2026-11-19, so this file is no longer a gate-passing file",
    "raw_sorry_incl_comments": 0,
    "reason_class": "VACUITY",
    "static": {
@@ -545,9 +540,8 @@
     "Mathlib.LinearAlgebra.Matrix.Spectrum",
     "Mathlib.Analysis.SpecialFunctions.Log.Basic"
    ],
-   "note": "measured at rusty-SUNDIALS 4e3e32d (lean_gate_head_2026-11-15.md)",
    "raw_sorry_incl_comments": 2,
-   "reason_class": "FAIL-IMPORT",
+   "reason_class": "FAIL-AXIOM",
    "static": {
     "admit": 0,
     "axiom_decls": 1,
@@ -559,13 +553,12 @@
   },
   "fusion_sop_lss_hdc.lean": {
    "compiled_in_ci": false,
-   "expected": "KNOWN_FAIL",
+   "expected": "PASS",
    "imports": [
     "Mathlib.Dynamics.Ergodic.Basic",
     "Mathlib.Analysis.MeanInequalities"
    ],
    "raw_sorry_incl_comments": 0,
-   "reason_class": "FAIL-IMPORT",
    "static": {
     "admit": 0,
     "axiom_decls": 0,
@@ -582,9 +575,8 @@
     "Mathlib.Analysis.InnerProductSpace.Basic",
     "Mathlib.Topology.Algebra.Module.Basic"
    ],
-   "note": "measured at rusty-SUNDIALS 4e3e32d (lean_gate_head_2026-11-15.md)",
    "raw_sorry_incl_comments": 3,
-   "reason_class": "FAIL-COMPILE",
+   "reason_class": "FAIL-AXIOM",
    "static": {
     "admit": 0,
     "axiom_decls": 2,
@@ -612,13 +604,12 @@
   },
   "gray_scott.lean": {
    "compiled_in_ci": false,
-   "expected": "KNOWN_FAIL",
+   "expected": "PASS",
    "imports": [
     "Mathlib.Data.Real.Basic",
     "Mathlib.Analysis.Calculus.FDeriv.Basic"
    ],
    "raw_sorry_incl_comments": 0,
-   "reason_class": "FAIL-COMPILE",
    "static": {
     "admit": 0,
     "axiom_decls": 0,
@@ -637,7 +628,7 @@
     "Mathlib.Analysis.Calculus.Deriv.Basic"
    ],
    "raw_sorry_incl_comments": 0,
-   "reason_class": "FAIL-COMPILE",
+   "reason_class": "FAIL-AXIOM",
    "static": {
     "admit": 0,
     "axiom_decls": 1,
@@ -659,7 +650,7 @@
     "roadmap.v2_upgrades"
    ],
    "raw_sorry_incl_comments": 2,
-   "reason_class": "FAIL-COMPILE",
+   "reason_class": "FAIL-SORRY",
    "static": {
     "admit": 0,
     "axiom_decls": 2,
@@ -675,7 +666,7 @@
    "expected": "KNOWN_FAIL",
    "imports": [],
    "raw_sorry_incl_comments": 0,
-   "reason_class": "FAIL-COMPILE",
+   "reason_class": "FAIL-AXIOM",
    "static": {
     "admit": 0,
     "axiom_decls": 2,
@@ -703,13 +694,12 @@
   },
   "psc_sop_biochem.lean": {
    "compiled_in_ci": false,
-   "expected": "KNOWN_FAIL",
+   "expected": "PASS",
    "imports": [
     "Mathlib.Analysis.MeanInequalities",
     "Mathlib.Topology.Algebra.Module.Basic"
    ],
    "raw_sorry_incl_comments": 0,
-   "reason_class": "FAIL-COMPILE",
    "static": {
     "admit": 0,
     "axiom_decls": 0,
@@ -727,7 +717,7 @@
     "Mathlib.Analysis.SpecialFunctions.Exp"
    ],
    "raw_sorry_incl_comments": 1,
-   "reason_class": "FAIL-COMPILE",
+   "reason_class": "FAIL-AXIOM",
    "static": {
     "admit": 0,
     "axiom_decls": 1,
@@ -739,12 +729,11 @@
   },
   "psc_sop_rubisco.lean": {
    "compiled_in_ci": false,
-   "expected": "KNOWN_FAIL",
+   "expected": "PASS",
    "imports": [
     "Mathlib.Analysis.SpecialFunctions.Pow.Real"
    ],
    "raw_sorry_incl_comments": 0,
-   "reason_class": "FAIL-COMPILE",
    "static": {
     "admit": 0,
     "axiom_decls": 0,
@@ -766,7 +755,7 @@
     "Mathlib.LinearAlgebra.Matrix.DotProduct"
    ],
    "raw_sorry_incl_comments": 2,
-   "reason_class": "FAIL-COMPILE",
+   "reason_class": "FAIL-SORRY",
    "static": {
     "admit": 0,
     "axiom_decls": 3,
@@ -784,7 +773,7 @@
     "Mathlib.Analysis.InnerProductSpace.Basic"
    ],
    "raw_sorry_incl_comments": 0,
-   "reason_class": "FAIL-COMPILE",
+   "reason_class": "FAIL-AXIOM",
    "static": {
     "admit": 0,
     "axiom_decls": 1,
@@ -802,7 +791,7 @@
     "Mathlib.Analysis.InnerProductSpace.Basic"
    ],
    "raw_sorry_incl_comments": 0,
-   "reason_class": "FAIL-COMPILE",
+   "reason_class": "FAIL-AXIOM",
    "static": {
     "admit": 0,
     "axiom_decls": 1,
@@ -820,7 +809,7 @@
     "Mathlib.Analysis.InnerProductSpace.Basic"
    ],
    "raw_sorry_incl_comments": 0,
-   "reason_class": "FAIL-COMPILE",
+   "reason_class": "FAIL-AXIOM",
    "static": {
     "admit": 0,
     "axiom_decls": 1,
@@ -832,13 +821,12 @@
   },
   "roadmap/v4_verified_sciml.lean": {
    "compiled_in_ci": false,
-   "expected": "KNOWN_FAIL",
+   "expected": "PASS",
    "imports": [
     "Mathlib.Analysis.Calculus.FDeriv.Basic",
     "Mathlib.Analysis.InnerProductSpace.Basic"
    ],
    "raw_sorry_incl_comments": 0,
-   "reason_class": "FAIL-COMPILE",
    "static": {
     "admit": 0,
     "axiom_decls": 0,
@@ -850,14 +838,13 @@
   },
   "roadmap/v5_experimental_sciml.lean": {
    "compiled_in_ci": false,
-   "expected": "KNOWN_FAIL",
+   "expected": "PASS",
    "imports": [
     "Mathlib.Analysis.Calculus.FDeriv.Basic",
     "Mathlib.Analysis.InnerProductSpace.Basic",
     "Mathlib.Topology.Basic"
    ],
    "raw_sorry_incl_comments": 0,
-   "reason_class": "FAIL-COMPILE",
    "static": {
     "admit": 0,
     "axiom_decls": 0,
@@ -877,7 +864,7 @@
     "Mathlib.LinearAlgebra.Matrix.NonsingularInverse"
    ],
    "raw_sorry_incl_comments": 0,
-   "reason_class": "VACUITY",
+   "reason_class": "FAIL-AXIOM",
    "static": {
     "admit": 0,
     "axiom_decls": 2,
@@ -895,7 +882,7 @@
     "Mathlib.Analysis.Calculus.FDeriv.Basic"
    ],
    "raw_sorry_incl_comments": 0,
-   "reason_class": "FAIL-COMPILE",
+   "reason_class": "FAIL-AXIOM",
    "static": {
     "admit": 0,
     "axiom_decls": 2,
@@ -912,7 +899,7 @@
     "RustySundials"
    ],
    "raw_sorry_incl_comments": 3,
-   "reason_class": "FAIL-IMPORT",
+   "reason_class": "FAIL-SORRY",
    "static": {
     "admit": 0,
     "axiom_decls": 4,
@@ -924,12 +911,11 @@
   },
   "roadmap/v8_serverless_autoresearch.lean": {
    "compiled_in_ci": false,
-   "expected": "KNOWN_FAIL",
+   "expected": "PASS",
    "imports": [
     "RustySundials"
    ],
    "raw_sorry_incl_comments": 0,
-   "reason_class": "FAIL-IMPORT",
    "static": {
     "admit": 0,
     "axiom_decls": 0,
@@ -941,13 +927,12 @@
   },
   "sop1_cvode_baseline.lean": {
    "compiled_in_ci": false,
-   "expected": "KNOWN_FAIL",
+   "expected": "PASS",
    "imports": [
     "Mathlib.Analysis.InnerProductSpace.Basic",
     "Mathlib.MeasureTheory.Integral.Bochner.Basic"
    ],
    "raw_sorry_incl_comments": 0,
-   "reason_class": "FAIL-COMPILE",
    "static": {
     "admit": 0,
     "axiom_decls": 0,
@@ -997,7 +982,7 @@
     "Std"
    ],
    "raw_sorry_incl_comments": 6,
-   "reason_class": "FAIL-COMPILE",
+   "reason_class": "FAIL-SORRY",
    "static": {
     "admit": 0,
     "axiom_decls": 0,
@@ -1029,7 +1014,7 @@
    "expected": "KNOWN_FAIL",
    "imports": [],
    "raw_sorry_incl_comments": 1,
-   "reason_class": "FAIL-COMPILE",
+   "reason_class": "FAIL-SORRY",
    "static": {
     "admit": 0,
     "axiom_decls": 0,
@@ -1041,12 +1026,11 @@
   },
   "sundials_direct.lean": {
    "compiled_in_ci": false,
-   "expected": "KNOWN_FAIL",
+   "expected": "PASS",
    "imports": [
     "Std"
    ],
    "raw_sorry_incl_comments": 0,
-   "reason_class": "FAIL-COMPILE",
    "static": {
     "admit": 0,
     "axiom_decls": 0,
@@ -1094,7 +1078,7 @@
    "expected": "KNOWN_FAIL",
    "imports": [],
    "raw_sorry_incl_comments": 0,
-   "reason_class": "VACUITY",
+   "reason_class": "FAIL-AXIOM",
    "static": {
     "admit": 0,
     "axiom_decls": 4,
@@ -1170,7 +1154,7 @@
   },
   "unified_master_spec.lean": {
    "compiled_in_ci": false,
-   "expected": "KNOWN_FAIL",
+   "expected": "PASS",
    "imports": [
     "AutoTactics",
     "cvode",
@@ -1231,7 +1215,6 @@
     "v8_experimental"
    ],
    "raw_sorry_incl_comments": 0,
-   "reason_class": "FAIL-IMPORT",
    "static": {
     "admit": 0,
     "axiom_decls": 0,
@@ -1247,7 +1230,7 @@
    "expected": "KNOWN_FAIL",
    "imports": [],
    "raw_sorry_incl_comments": 1,
-   "reason_class": "FAIL-COMPILE",
+   "reason_class": "FAIL-AXIOM",
    "static": {
     "admit": 0,
     "axiom_decls": 0,
@@ -1275,10 +1258,10 @@
   }
  },
  "meta": {
-  "generated_at_commit": "b85156b1558d1f3b265ef44e4a327de1e8001f0b",
-  "generated_utc": "2026-11-19",
+  "generated_at_commit": "unknown",
+  "generated_utc": "2026-12-05",
   "lean_version": "Lean (version 4.34.0-rc2, x86_64-unknown-linux-gnu, commit 6a10ac8c22beadecabdbb0919c2b50214762f91d, Release)",
-  "reason_classes_source": "docs/verification/lean_gate_2026-11-15.md (full Lean gate with a Mathlib build, 2026-11-15); audit_unsoundness_demo/fusion_sop_flagno/fusion_sop_monopole from lean_gate_head_2026-11-15.md",
+  "reason_classes_source": "derived by this script from its own measurements",
   "rules": "see scripts/lean_gate.py --check",
   "tool": "scripts/lean_gate.py --write-baseline"
  },
