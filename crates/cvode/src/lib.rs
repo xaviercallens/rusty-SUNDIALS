@@ -17,6 +17,7 @@ mod adjoint;
 mod builder;
 mod constants;
 mod error;
+mod forcing;
 mod monitor;
 mod nordsieck;
 mod solver;
@@ -26,6 +27,7 @@ pub use adjoint::{AdjointSolver, Checkpoint};
 pub use builder::CvodeBuilder;
 pub use constants::{Method, Task};
 pub use error::CvodeError;
+pub use forcing::{EisenstatWalkerForcing, EisenstatWalkerPolicy};
 pub use monitor::{AtolMonitorReport, ComponentReport};
 pub use solver::Cvode;
 /// Re-exported for use in analytical Jacobian closures passed to `.jacobian()`.
