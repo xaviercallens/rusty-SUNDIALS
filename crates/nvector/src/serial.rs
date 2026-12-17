@@ -35,6 +35,34 @@ impl SerialVector {
             data: vec![val; len],
         }
     }
+
+    /// Compute the L1 norm of the difference `||self - other||_1 = sum_i |self_i - other_i|`.
+    pub fn l1_norm_diff(&self, other: &Self) -> Real {
+        assert_eq!(
+            self.data.len(),
+            other.data.len(),
+            "SerialVector length mismatch"
+        );
+        self.data
+            .iter()
+            .zip(other.data.iter())
+            .map(|(a, b)| (a - b).abs())
+            .sum()
+    }
+
+    /// Compute the Chebyshev / L-infinity difference `||self - other||_inf = max_i |self_i - other_i|`.
+    pub fn max_abs_diff(&self, other: &Self) -> Real {
+        assert_eq!(
+            self.data.len(),
+            other.data.len(),
+            "SerialVector length mismatch"
+        );
+        self.data
+            .iter()
+            .zip(other.data.iter())
+            .map(|(a, b)| (a - b).abs())
+            .fold(0.0, Real::max)
+    }
 }
 
 impl std::ops::Index<usize> for SerialVector {
@@ -214,5 +242,13 @@ mod tests {
         let x = SerialVector::from_slice(&[1.0, 2.0, 3.0]);
         let y = SerialVector::from_slice(&[4.0, 5.0, 6.0]);
         assert_eq!(x.dot(&y), 32.0);
+    }
+
+    #[test]
+    fn test_l1_and_max_abs_diff() {
+        let a = SerialVector::from_slice(&[1.0, -2.0, 3.5]);
+        let b = SerialVector::from_slice(&[2.0, 1.0, 3.0]);
+        assert!((a.l1_norm_diff(&b) - 4.5).abs() < 1e-12);
+        assert!((a.max_abs_diff(&b) - 3.0).abs() < 1e-12);
     }
 }
