@@ -165,11 +165,17 @@ mod tests {
 
         // Residual drops 10x -> raw = 0.9 * 0.01 = 0.009, safeguard = 0.9 * 0.25 = 0.225 > 0.1
         let e1 = ew.update(0.1, None).unwrap();
-        assert!((e1 - 0.225).abs() < 1e-12, "safeguard should prevent premature oversolving: {e1}");
+        assert!(
+            (e1 - 0.225).abs() < 1e-12,
+            "safeguard should prevent premature oversolving: {e1}"
+        );
 
         // Next 10x drop -> safeguard = 0.9 * 0.225^2 = 0.0455625 <= 0.1, so raw = 0.009 takes over!
         let e2 = ew.update(0.01, None).unwrap();
-        assert!((e2 - 0.009).abs() < 1e-12, "superlinear tightening expected: {e2}");
+        assert!(
+            (e2 - 0.009).abs() < 1e-12,
+            "superlinear tightening expected: {e2}"
+        );
 
         // Next 100x drop -> clamps cleanly at eta_min = 1e-6
         let e3 = ew.update(1e-6, None).unwrap();
@@ -179,7 +185,8 @@ mod tests {
 
     #[test]
     fn choice1_tracks_local_linear_model_accuracy_with_golden_safeguard() {
-        let mut ew = EisenstatWalkerForcing::new(EisenstatWalkerPolicy::Choice1, 0.5, 1e-5, 0.8).unwrap();
+        let mut ew =
+            EisenstatWalkerForcing::new(EisenstatWalkerPolicy::Choice1, 0.5, 1e-5, 0.8).unwrap();
         ew.update(10.0, None).unwrap();
         // Accurate linear model: ||F(x_1)|| = 1.0, ||F(x_0) + J s_0|| = 0.95 -> raw = 0.005,
         // golden safeguard = 0.5^1.6180339... ~= 0.3258 > 0.1
@@ -194,22 +201,36 @@ mod tests {
 
     #[test]
     fn negative_controls_reject_invalid_parameters_and_nonfinite_residuals() {
-        assert!(EisenstatWalkerForcing::new(EisenstatWalkerPolicy::Choice1, 0.2, 0.0, 0.5).is_err());
-        assert!(EisenstatWalkerForcing::new(EisenstatWalkerPolicy::Choice1, 0.2, 0.6, 0.5).is_err());
-        assert!(EisenstatWalkerForcing::new(
-            EisenstatWalkerPolicy::Choice2 { gamma: 1.5, alpha: 2.0 },
-            0.2,
-            1e-4,
-            0.5
-        )
-        .is_err());
-        assert!(EisenstatWalkerForcing::new(
-            EisenstatWalkerPolicy::Choice2 { gamma: 0.9, alpha: 0.5 },
-            0.2,
-            1e-4,
-            0.5
-        )
-        .is_err());
+        assert!(
+            EisenstatWalkerForcing::new(EisenstatWalkerPolicy::Choice1, 0.2, 0.0, 0.5).is_err()
+        );
+        assert!(
+            EisenstatWalkerForcing::new(EisenstatWalkerPolicy::Choice1, 0.2, 0.6, 0.5).is_err()
+        );
+        assert!(
+            EisenstatWalkerForcing::new(
+                EisenstatWalkerPolicy::Choice2 {
+                    gamma: 1.5,
+                    alpha: 2.0
+                },
+                0.2,
+                1e-4,
+                0.5
+            )
+            .is_err()
+        );
+        assert!(
+            EisenstatWalkerForcing::new(
+                EisenstatWalkerPolicy::Choice2 {
+                    gamma: 0.9,
+                    alpha: 0.5
+                },
+                0.2,
+                1e-4,
+                0.5
+            )
+            .is_err()
+        );
 
         let mut ew = EisenstatWalkerForcing::default_choice2();
         assert!(ew.update(-1.0, None).is_err());
