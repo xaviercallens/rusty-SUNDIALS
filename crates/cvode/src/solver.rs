@@ -26,6 +26,7 @@ use crate::constants::{
 #[cfg(feature = "experimental-nls-v2")]
 use crate::constants::{NLS_COEF, NLS_MIN_TOL};
 use crate::error::CvodeError;
+use crate::forcing::{AdaptivePrecisionSchedule, EisenstatWalkerForcing, ForcingTelemetry};
 use crate::monitor::{AtolMonitor, AtolMonitorReport};
 use crate::nordsieck::NordsieckArray;
 use crate::step;
@@ -157,6 +158,11 @@ pub struct Cvode<F> {
     #[cfg(feature = "experimental-nls-v2")]
     nls_crate: Real,
 
+    /// Optional adaptive Eisenstat-Walker forcing & mixed-precision schedule (`TODO.md` Priority 3).
+    forcing_controller: Option<(EisenstatWalkerForcing, AdaptivePrecisionSchedule)>,
+    /// Telemetry collected across Newton iterations when `forcing_controller` is enabled.
+    forcing_telemetry: ForcingTelemetry,
+
     // --- H8 [v3]: Newton iteration counter (for paper instrumentation) ---
     #[cfg(feature = "experimental-nls-v2")]
     nni: usize,
@@ -229,6 +235,8 @@ where
             jac,
             atol_monitor: None,
             initialized: false,
+            forcing_controller: None,
+            forcing_telemetry: ForcingTelemetry::default(),
             #[cfg(feature = "experimental-nls-v2")]
             prev_acor_norm: NLS_TOL, // H6: start with standard tol until first step
             #[cfg(feature = "experimental-nls-v2")]
@@ -260,6 +268,25 @@ where
     /// Per-component counters and flags, or `None` if the monitor is not enabled.
     pub fn atol_monitor_report(&self) -> Option<AtolMonitorReport> {
         self.atol_monitor.as_ref().map(AtolMonitor::report)
+    }
+
+    /// Enable adaptive Eisenstat-Walker forcing and monotone `Fp8 -> Fp16 -> Fp32` precision scheduling.
+    pub fn enable_eisenstat_walker_forcing(
+        &mut self,
+        forcing: EisenstatWalkerForcing,
+        schedule: AdaptivePrecisionSchedule,
+    ) {
+        self.forcing_controller = Some((forcing, schedule));
+        self.forcing_telemetry = ForcingTelemetry::default();
+    }
+
+    /// Return adaptive forcing telemetry when `enable_eisenstat_walker_forcing` has been configured.
+    pub fn forcing_telemetry(&self) -> Option<&ForcingTelemetry> {
+        if self.forcing_controller.is_some() {
+            Some(&self.forcing_telemetry)
+        } else {
+            None
+        }
     }
 
     pub fn t(&self) -> Real {
@@ -539,6 +566,11 @@ where
             let mut newton_converged = false;
             let mut del_old: Real = 0.0;
 
+            if let Some((forcing, schedule)) = self.forcing_controller.as_mut() {
+                forcing.reset(0.5);
+                schedule.reset();
+            }
+
             // --- V2 experimental: H4 tq4 + H6 adaptive tol + H7 persistent crate ---
             #[cfg(feature = "experimental-nls-v2")]
             let (tq4, tol_m0) = {
@@ -577,6 +609,20 @@ where
                 let z1 = self.zn.get(1).as_slice();
                 for i in 0..self.n {
                     b[i] = self.h * f_new[i] - z1[i] - acor_vec[i];
+                }
+
+                // Track outer Newton residual WRMS norm for Eisenstat-Walker forcing & precision escalation
+                if let Some((forcing, schedule)) = self.forcing_controller.as_mut() {
+                    let mut res_wrms_sq = 0.0;
+                    for i in 0..self.n {
+                        res_wrms_sq += (b[i] * self.ewt[i]).powi(2);
+                    }
+                    let res_wrms = (res_wrms_sq / self.n as f64).sqrt();
+                    if let Ok(eta_k) = forcing.update(res_wrms, None) {
+                        if let Ok(tier) = schedule.update(eta_k) {
+                            self.forcing_telemetry.record(eta_k, tier);
+                        }
+                    }
                 }
 
                 // Solve M·δ = b

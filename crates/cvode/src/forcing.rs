@@ -153,6 +153,129 @@ impl EisenstatWalkerForcing {
     }
 }
 
+/// Precision tier for mixed-precision inner Krylov solves (`TODO.md` Priority 3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum PrecisionTier {
+    /// Coarse initial Newton iterations (`eta_k > fp16_threshold`).
+    Fp8 = 0,
+    /// Intermediate Newton iterations (`fp32_threshold < eta_k <= fp16_threshold`).
+    Fp16 = 1,
+    /// Final high-accuracy Newton iterations (`eta_k <= fp32_threshold`).
+    Fp32 = 2,
+}
+
+/// Monotone multi-precision escalation controller (`Fp8 -> Fp16 -> Fp32`) driven by
+/// the Eisenstat-Walker forcing term `eta_k`.
+#[derive(Debug, Clone)]
+pub struct AdaptivePrecisionSchedule {
+    fp16_threshold: f64,
+    fp32_threshold: f64,
+    current: PrecisionTier,
+}
+
+impl AdaptivePrecisionSchedule {
+    /// Construct a validated multi-precision schedule requiring
+    /// `0 < fp32_threshold < fp16_threshold < 1`.
+    pub fn new(fp16_threshold: f64, fp32_threshold: f64) -> Result<Self, &'static str> {
+        if !fp16_threshold.is_finite()
+            || !fp32_threshold.is_finite()
+            || fp32_threshold <= 0.0
+            || fp32_threshold >= fp16_threshold
+            || fp16_threshold >= 1.0
+        {
+            return Err(
+                "precision thresholds must satisfy 0 < fp32_threshold < fp16_threshold < 1",
+            );
+        }
+        Ok(Self {
+            fp16_threshold,
+            fp32_threshold,
+            current: PrecisionTier::Fp8,
+        })
+    }
+
+    /// Standard CVODE mixed-precision thresholds (`fp16 <= 0.1`, `fp32 <= 1e-2`).
+    pub fn default_schedule() -> Self {
+        Self {
+            fp16_threshold: 0.1,
+            fp32_threshold: 1e-2,
+            current: PrecisionTier::Fp8,
+        }
+    }
+
+    /// Current active precision tier.
+    pub fn current(&self) -> PrecisionTier {
+        self.current
+    }
+
+    /// Reset to `PrecisionTier::Fp8` at the start of a new Newton solve.
+    pub fn reset(&mut self) {
+        self.current = PrecisionTier::Fp8;
+    }
+
+    /// Update precision tier from forcing term `eta_k`, enforcing monotone non-decreasing escalation.
+    pub fn update(&mut self, eta_k: f64) -> Result<PrecisionTier, &'static str> {
+        if !eta_k.is_finite() || eta_k < 0.0 {
+            return Err("eta_k must be finite and non-negative");
+        }
+        let candidate = if eta_k <= self.fp32_threshold {
+            PrecisionTier::Fp32
+        } else if eta_k <= self.fp16_threshold {
+            PrecisionTier::Fp16
+        } else {
+            PrecisionTier::Fp8
+        };
+        if candidate > self.current {
+            self.current = candidate;
+        }
+        Ok(self.current)
+    }
+}
+
+/// Summary telemetry recorded across Newton iterations when adaptive forcing is enabled on `Cvode`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ForcingTelemetry {
+    pub updates: usize,
+    pub min_eta: f64,
+    pub last_eta: f64,
+    pub fp8_iters: usize,
+    pub fp16_iters: usize,
+    pub fp32_iters: usize,
+    pub peak_tier: PrecisionTier,
+}
+
+impl Default for ForcingTelemetry {
+    fn default() -> Self {
+        Self {
+            updates: 0,
+            min_eta: f64::INFINITY,
+            last_eta: 0.0,
+            fp8_iters: 0,
+            fp16_iters: 0,
+            fp32_iters: 0,
+            peak_tier: PrecisionTier::Fp8,
+        }
+    }
+}
+
+impl ForcingTelemetry {
+    pub(crate) fn record(&mut self, eta: f64, tier: PrecisionTier) {
+        self.updates += 1;
+        if eta < self.min_eta {
+            self.min_eta = eta;
+        }
+        self.last_eta = eta;
+        match tier {
+            PrecisionTier::Fp8 => self.fp8_iters += 1,
+            PrecisionTier::Fp16 => self.fp16_iters += 1,
+            PrecisionTier::Fp32 => self.fp32_iters += 1,
+        }
+        if tier > self.peak_tier {
+            self.peak_tier = tier;
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
