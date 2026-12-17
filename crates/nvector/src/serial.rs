@@ -38,7 +38,11 @@ impl SerialVector {
 
     /// Compute the L1 norm of the difference `||self - other||_1 = sum_i |self_i - other_i|`.
     pub fn l1_norm_diff(&self, other: &Self) -> Real {
-        assert_eq!(self.data.len(), other.data.len(), "SerialVector length mismatch");
+        assert_eq!(
+            self.data.len(),
+            other.data.len(),
+            "SerialVector length mismatch"
+        );
         self.data
             .iter()
             .zip(other.data.iter())
@@ -48,7 +52,11 @@ impl SerialVector {
 
     /// Compute the Chebyshev / L-infinity difference `||self - other||_inf = max_i |self_i - other_i|`.
     pub fn max_abs_diff(&self, other: &Self) -> Real {
-        assert_eq!(self.data.len(), other.data.len(), "SerialVector length mismatch");
+        assert_eq!(
+            self.data.len(),
+            other.data.len(),
+            "SerialVector length mismatch"
+        );
         self.data
             .iter()
             .zip(other.data.iter())
