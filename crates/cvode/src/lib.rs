@@ -27,7 +27,10 @@ pub use adjoint::{AdjointSolver, Checkpoint};
 pub use builder::CvodeBuilder;
 pub use constants::{Method, Task};
 pub use error::CvodeError;
-pub use forcing::{EisenstatWalkerForcing, EisenstatWalkerPolicy};
+pub use forcing::{
+    AdaptivePrecisionSchedule, EisenstatWalkerForcing, EisenstatWalkerPolicy, ForcingTelemetry,
+    PrecisionTier,
+};
 pub use monitor::{AtolMonitorReport, ComponentReport};
 pub use solver::Cvode;
 /// Re-exported for use in analytical Jacobian closures passed to `.jacobian()`.
