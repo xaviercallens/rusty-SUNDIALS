@@ -55,6 +55,11 @@ Rusty-SUNDIALS is a **production-quality ODE solver** in pure Rust, born from a 
 - `v10_experimental.lean` has 30 theorems, 17 flagged as trivial or vacuous, and does not compile (a `native_decide` proposition evaluates to false at line 141).
 - `fusion_sop_flagno.lean` and `fusion_sop_monopole.lean` depend on "telemetry oracle" axioms; `audit_unsoundness_demo.lean` in this repository derives `False` from them. They are not verified results.
 - `sorry`: 27 raw occurrences in 13 of the 71 Lean files (17 in code, 10 in comments).
+- Whole repository, measured on 2026-12-20 (code only; comments and string literals excluded): **74 Lean files, 17 `sorry`, 0 `admit`, 33 `axiom`**. The project is therefore **not formally verified**. Count again with:
+
+  ```bash
+  python3 -I scripts/proof_debt.py --files
+  ```
 
 Per-file results: [`docs/verification/lean_gate_2026-11-15.md`](docs/verification/lean_gate_2026-11-15.md) and [`docs/verification/lean_gate_head_2026-11-15.md`](docs/verification/lean_gate_head_2026-11-15.md). Method: the gate is `anse/formal/lean_runner.py` of [AutoevolveAI](https://github.com/xaviercallens/AutoevolveAI) (commit `f55ccdf`), run on staged copies with `#print axioms` appended; the files were not modified.
 
@@ -433,7 +438,7 @@ We welcome contributions! Here's the evidence-based roadmap grounded in academic
 ### v8.0 — HPC Exascale & Kalundborg 2.0 Optimization *(Shipped - Experimental)*
 - [x] **HPC Exascale Optimization**: Type-Safe MP-GMRES and Async Ghost Sensitivities on A100 (441.8x speedup).
 - [x] **Kalundborg 2.0 EIP Autoresearch**: Global serverless search identifying Jubail Industrial City as optimum.
-- [x] **Formal Lean 4 Verification**: Verified $9.54\times 10^{-7}$ precision bounds on A100 simulated nodes.
+- [ ] **Formal Lean 4 Verification**: the earlier entry claimed verified $9.54\times 10^{-7}$ precision bounds on simulated A100 nodes; this is not established (see [Verification status](#verification-status)).
 
 ### v10.0 — Full Autonomous Research Pipeline *(Current — Shipped)*
 - [x] **7-Gate Research Loop**: Hypothesis → Neuro-Symbolic → Simulation → Analysis → Lean 4 → Peer Review → Publish
@@ -491,14 +496,14 @@ EXPERIMENTAL=1 DEFAULT_BLOCK_SIZE=16 DEFAULT_KRYLOV_RESTART=30 \
 
 We believe in transparency. Here is an honest comparison between what a premium LLM produces in a standard zero-shot C→Rust translation and what SocrateAI's neuro-symbolic pipeline delivered.
 
-**The core difference:** a naive LLM translates *syntax* (C loops → Rust loops). SocrateAI translates *semantics* (mathematical contract → Lean 4 proof → verified Rust).
+**The core difference:** a naive LLM translates *syntax* (C loops → Rust loops). SocrateAI translates *semantics* (mathematical contract → Lean 4 specification → tested Rust; the proof step is incomplete, see [Verification status](#verification-status)).
 
 ### Case Study: `N_Vector` Memory Management
 
 | Approach | Output | Score |
 |----------|--------|-------|
 | 🤖 Naive LLM | `pub struct N_Vector { pub content: *mut c_void, ... }` — unsafe raw pointers, bypasses borrow checker | 3/10 |
-| 📐 SocrateAI | `z.par_iter_mut().zip(...).for_each(\|...\| *z_i = a*x_i + b*y_i)` — zero unsafe, SIMD, formally proved | 10/10 |
+| 📐 SocrateAI | `z.par_iter_mut().zip(...).for_each(\|...\| *z_i = a*x_i + b*y_i)` — zero unsafe, SIMD, not formally proved | 10/10 |
 
 ### Case Study: Jacobian-Vector Products
 
@@ -588,7 +593,7 @@ The SpecToRust migration was powered by [SocrateAgora](https://github.com/xavier
 
 ### The Vision
 
-> *Science advances when its tools are both powerful and trustworthy. Rusty-SUNDIALS aims to show that AI-generated scientific software can be formally verified (partly achieved: see Verification status), hardware-optimized, and openly accessible — bringing supercomputer-class numerical methods to every engineer's laptop.*
+> *Science advances when its tools are both powerful and trustworthy. Rusty-SUNDIALS aims to show that AI-generated scientific software can be formally verified (not achieved today: see Verification status), hardware-optimized, and openly accessible — bringing supercomputer-class numerical methods to every engineer's laptop.*
 >
 > — The Rusty-SUNDIALS Project
 
