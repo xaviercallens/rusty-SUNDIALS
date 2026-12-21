@@ -1,0 +1,70 @@
+name: Aeneas proofs
+
+# Runs on every pull request and every push to main, with no path filter, so
+# the gate cannot be skipped by touching only some files. Make the job
+# "Aeneas translation, proofs and axioms" a required status check in the
+# branch protection of main: a skipped or missing required check blocks the
+# merge.
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  AENEAS_RELEASE: nightly-2026.12.20-ab0f217
+  # sha256 of aeneas-linux-x86_64.tar.gz of that release.
+  AENEAS_SHA256: 152c799904c10dca9b85f493b734f6de0abb27eae6090e71bfd99e0256a15436
+
+jobs:
+  aeneas:
+    name: Aeneas translation, proofs and axioms
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the pinned Aeneas release
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/aeneas"
+          curl -fsSL -o "$RUNNER_TEMP/aeneas.tar.gz" \
+            "https://github.com/AeneasVerif/aeneas/releases/download/${AENEAS_RELEASE}/aeneas-linux-x86_64.tar.gz"
+          echo "${AENEAS_SHA256}  $RUNNER_TEMP/aeneas.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/aeneas.tar.gz" -C "$RUNNER_TEMP/aeneas"
+          test -x "$RUNNER_TEMP/aeneas/aeneas" && test -x "$RUNNER_TEMP/aeneas/charon"
+          echo "AENEAS_DIR=$RUNNER_TEMP/aeneas" >> "$GITHUB_ENV"
+
+      - name: Install the Rust nightly Charon needs
+        run: |
+          set -euo pipefail
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' "$AENEAS_DIR/rust-toolchain")
+          test -n "$channel"
+          rustup toolchain install "$channel" --profile minimal \
+            --component rustc-dev --component llvm-tools --component rust-src
+
+      - name: Install Lean (elan)
+        run: |
+          set -euo pipefail
+          curl -fsSL https://elan.lean-lang.org/elan-init.sh -o elan-init.sh
+          sh elan-init.sh -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch Mathlib cache
+        working-directory: proofs/aeneas
+        run: |
+          set -euo pipefail
+          lake exe cache get
+
+      - name: Translation up to date, proofs build, standard axioms only
+        # scripts/aeneas/ci_check.sh runs, in this order and failing on the
+        # first error: translate_math.sh --check (SundialsMath.lean stale, an
+        # `axiom` in the translation, or a lost function), lake build --wfail
+        # (any proof error or warning, including `sorry`), and
+        # check_axioms.sh --check (a non-standard axiom, sorry/admit/
+        # native_decide/bv_decide, or a stale AXIOMS.txt).
+        run: scripts/aeneas/ci_check.sh

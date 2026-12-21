@@ -19,6 +19,8 @@ the value satisfies `P`.
 | `suni_power_i_spec` | For **every** `base` and `exponent` (`i32`, including negative values and `i32::MIN`): no panic (the loop counter `i += 1` never overflows), and the result, as an integer, is `Int.bmod (base ^ n) 2^32` with `n = max(exponent, 0)`: `base^n` wrapped to the two's-complement `i32` range, as `wrapping_mul` does. |
 | `suni_power_i_exact` | When `-2^31 ≤ base^n < 2^31`: the result is exactly `base^n`. |
 | `suni_power_i_nonpos` | When `exponent ≤ 0`: the result is `1` (the C loop runs zero times). |
+| `row_spec` (`generated::sundials_band::row`, the compact-band offset `i + smu - j` on `usize`) | When `i + smu` fits in a `usize` and `j ≤ i + smu`: no panic and `result + j = i + smu`. |
+| `row_ok_imp` | Converse: if `row` returns a value, `i + smu` did not overflow and `j ≤ i + smu`; so the precondition of `row_spec` is exactly the no-panic condition. |
 | `suni_power_i_loop_spec` | Loop invariant: after `i` iterations, `prod = Int.bmod (base^i) 2^32`, and the loop terminates. |
 
 What the proofs rest on:
@@ -61,6 +63,18 @@ below, running Charon and Aeneas on `sundials_core::math` gives:
 So no float function of rusty-SUNDIALS can be proved through Aeneas today
 without an IEEE-754 model in its Lean library. `suni_power_i` is the closest
 extractable function: an integer helper of the same SUNDIALS math module.
+
+## CI
+
+`.github/workflows/aeneas.yml` runs `scripts/aeneas/ci_check.sh` on every pull
+request and push to `main` (no path filter): `translate_math.sh --check`, then
+`lake build --wfail`, then `check_axioms.sh --check`, stopping at the first
+failure. It fails when `SundialsMath.lean` is stale against the Rust source,
+when the translation contains an `axiom` or lost a function, when a proof
+fails or warns (a `sorry` is a warning), or when a theorem depends on an axiom
+other than `propext`, `Classical.choice`, `Quot.sound`. Make the job
+"Aeneas translation, proofs and axioms" a required check in the branch
+protection of `main`.
 
 ## Reproduce
 
