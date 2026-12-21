@@ -55,12 +55,21 @@ impl std::error::Error for CvodeError {}
 ///
 /// Equivalent to:
 /// `prod = 1; for (i=1; i<=exponent; i++) prod *= base;`
+///
+/// Written as a plain `while` loop (no iterator, no closure) so that Charon
+/// and Aeneas can translate it to Lean 4: `proofs/aeneas/SundialsMathProofs.lean`
+/// proves that it never panics and returns `base^exponent` modulo `2^32`.
+/// The test `suni_power_i_matches_the_fold_version` compares it with the
+/// former `fold` version.
 #[inline]
 pub fn suni_power_i(base: i32, exponent: i32) -> i32 {
-    if exponent < 1 {
-        return 1;
+    let mut prod: i32 = 1;
+    let mut i: i32 = 0;
+    while i < exponent {
+        prod = prod.wrapping_mul(base);
+        i += 1;
     }
-    (0..exponent).fold(1_i32, |acc, _| acc.wrapping_mul(base))
+    prod
 }
 
 /// Real power with integer exponent, matching SUNDIALS behavior.
@@ -119,4 +128,81 @@ pub fn sun_str_to_real(s: &str) -> Result<SunReal, CvodeError> {
     f64::from_str(s).map_err(|_| CvodeError::ParseRealError {
         input: s.to_string(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The `fold` version that `suni_power_i` had before it was rewritten as
+    /// a loop for Aeneas.
+    fn suni_power_i_fold(base: i32, exponent: i32) -> i32 {
+        if exponent < 1 {
+            return 1;
+        }
+        (0..exponent).fold(1_i32, |acc, _| acc.wrapping_mul(base))
+    }
+
+    #[test]
+    fn suni_power_i_matches_the_fold_version() {
+        let bases = [
+            i32::MIN,
+            i32::MIN + 1,
+            -65537,
+            -65536,
+            -3,
+            -2,
+            -1,
+            0,
+            1,
+            2,
+            3,
+            7,
+            10,
+            46340,
+            46341,
+            65536,
+            i32::MAX - 1,
+            i32::MAX,
+        ];
+        let mut checked = 0u32;
+        for &b in &bases {
+            for e in -40..=70 {
+                assert_eq!(suni_power_i(b, e), suni_power_i_fold(b, e), "{b}^{e}");
+                if e >= 0 {
+                    assert_eq!(suni_power_i(b, e), b.wrapping_pow(e as u32), "{b}^{e}");
+                }
+                checked += 1;
+            }
+            for e in [i32::MIN, i32::MIN + 1, -1_000_000, 1_000, 65_537] {
+                assert_eq!(suni_power_i(b, e), suni_power_i_fold(b, e), "{b}^{e}");
+                checked += 1;
+            }
+        }
+        // A pseudo-random sweep (xorshift32): bases over all of i32, exponents up to 300.
+        let mut s: u32 = 0x9E37_79B9;
+        for _ in 0..20_000 {
+            s ^= s << 13;
+            s ^= s >> 17;
+            s ^= s << 5;
+            let b = s as i32;
+            s ^= s << 13;
+            s ^= s >> 17;
+            s ^= s << 5;
+            let e = (s % 341) as i32 - 40;
+            assert_eq!(suni_power_i(b, e), suni_power_i_fold(b, e), "{b}^{e}");
+            checked += 1;
+        }
+        assert_eq!(checked, 18 * (111 + 5) + 20_000);
+    }
+
+    #[test]
+    fn suni_power_i_small_values() {
+        assert_eq!(suni_power_i(2, 10), 1024);
+        assert_eq!(suni_power_i(-3, 3), -27);
+        assert_eq!(suni_power_i(5, 0), 1);
+        assert_eq!(suni_power_i(5, -4), 1);
+        assert_eq!(suni_power_i(2, 31), i32::MIN);
+        assert_eq!(suni_power_i(2, 32), 0);
+    }
 }
