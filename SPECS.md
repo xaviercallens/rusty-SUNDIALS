@@ -5,7 +5,7 @@
 
 ## 📊 Executive Summary
 
-rusty-SUNDIALS has reached **v10.0**, the world's first formally verified, autonomous scientific research pipeline for plasma-physics numerical solvers. The v10 engine implements a 7-gate autonomous loop:
+rusty-SUNDIALS has reached **v10.0**, an autonomous scientific research pipeline (its Lean 4 proofs are incomplete: see README, Verification status) for plasma-physics numerical solvers. The v10 engine implements a 7-gate autonomous loop:
 
 ```
 Hypothesis → Neuro-Symbolic Validation → Simulation → Analysis
