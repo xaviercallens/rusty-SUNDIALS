@@ -48,7 +48,7 @@ BibTeX:
     institution  = {SocrateAI Lab, SymbioticFactory Research},
     url          = {https://github.com/xaviercallens/rusty-SUNDIALS},
     license      = {Apache-2.0 AND CC-BY-4.0},
-    note         = {Lean 4 formally verified. GCP Cloud Run serverless.}
+    note         = {Lean 4 proofs in progress, not fully verified. GCP Cloud Run serverless.}
   }
 
 -------------------------------------------------------------------------------
