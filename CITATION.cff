@@ -38,9 +38,9 @@ keywords:
   - eco-industrial
   - Kalundborg
 abstract: >-
-  rusty-SUNDIALS is an open-source, formally verified neuro-symbolic
+  rusty-SUNDIALS is an open-source, neuro-symbolic
   algorithmic framework bridging LLNL's SUNDIALS legacy solvers with
-  memory-safe Rust and Lean 4 theorem-proven machine learning topologies.
+  memory-safe Rust and Lean 4 machine learning topologies, with Lean 4 proofs in progress (see README, Verification status).
   Original innovations include FLAGNO O(1) anisotropic preconditioning for
   XMHD plasma simulations, QTT 6D phase-space folding, asynchronous LSS
   adjoint chaos decoupling, and the PSC planetary carbon capture protocol
@@ -57,7 +57,7 @@ preferred-citation:
   year: 2026
   journal: "SocrateAI Lab — SymbioticFactory Research"
   url: "https://github.com/xaviercallens/rusty-SUNDIALS"
-  notes: "Lean 4 formally verified. GCP Cloud Run serverless. v9.0.1"
+  notes: "Lean 4 proofs in progress, not fully verified. GCP Cloud Run serverless. v9.0.1"
 references:
   - type: software
     authors:

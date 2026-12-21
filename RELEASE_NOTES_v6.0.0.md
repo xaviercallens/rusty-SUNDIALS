@@ -10,7 +10,7 @@
 
 > *"The world's first hallucination-proof AI physicist."*
 
-rusty-SUNDIALS v6.0.0 introduces the **Formally Verified Neuro-Symbolic Auto-Discovery Engine** — an autonomous research loop that hypothesizes, physically validates, mathematically proves, synthesizes, deploys, and publishes novel SciML algorithms 24/7, without human intervention.
+rusty-SUNDIALS v6.0.0 introduced the **Neuro-Symbolic Auto-Discovery Engine** (Lean 4 proofs incomplete, see README, Verification status) — an autonomous research loop that hypothesizes, physically validates, mathematically proves, synthesizes, deploys, and publishes novel SciML algorithms 24/7, without human intervention.
 
 Every AI component is bounded inside unbreakable formal cages:
 - **DeepProbLog** eliminates physically impossible hypotheses at zero compute cost
