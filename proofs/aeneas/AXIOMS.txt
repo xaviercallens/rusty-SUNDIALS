@@ -1,0 +1,4 @@
+'sundials_core.math.proof.suni_power_i_loop_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'sundials_core.math.proof.suni_power_i_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'sundials_core.math.proof.suni_power_i_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'sundials_core.math.proof.suni_power_i_nonpos' depends on axioms: [propext, Classical.choice, Quot.sound]
