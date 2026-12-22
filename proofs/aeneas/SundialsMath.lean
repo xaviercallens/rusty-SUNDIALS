@@ -20,6 +20,13 @@ set_option maxRecDepth 2048
 
 namespace sundials_core
 
+/-- [sundials_core::generated::sundials_band::row]:
+    Source: 'crates/sundials-core/src/generated/sundials_band.rs', lines 38:0-40:1 -/
+def generated.sundials_band.row
+  (i : Std.Usize) (j : Std.Usize) (smu : Std.Usize) : Result Std.Usize := do
+  let i1 ← i + smu
+  i1 - j
+
 /-- [sundials_core::generated::sundials_math::suni_power_i]: loop body 0:
     Source: 'crates/sundials-core/src/generated/sundials_math.rs', lines 68:4-71:5
     Visibility: public -/

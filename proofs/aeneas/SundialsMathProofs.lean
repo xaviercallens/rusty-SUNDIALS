@@ -77,4 +77,55 @@ theorem suni_power_i_nonpos (base exponent : I32) (h : exponent.val ≤ 0) :
   rw [hr, this, pow_zero]
   rfl
 
+
+/-!
+# `row`: the compact-band row offset `ROW(i,j,smu) = i - j + smu`
+
+`row` (`crates/sundials-core/src/generated/sundials_band.rs`) is
+`i + smu - j` on `usize`. In debug builds Rust panics when `i + smu`
+overflows or when `j > i + smu`; Aeneas turns both into a failure.
+-/
+
+/-- **`row` does not panic when `j ≤ i + smu` and `i + smu` fits in a `usize`,
+and returns exactly `i + smu - j`** (as an integer: `r + j = i + smu`). -/
+theorem row_spec (i j smu : Usize)
+    (hov : i.val + smu.val ≤ Usize.max) (hj : j.val ≤ i.val + smu.val) :
+    generated.sundials_band.row i j smu ⦃ r =>
+      r.val + j.val = i.val + smu.val ⦄ := by
+  unfold generated.sundials_band.row
+  step*
+
+/-- Converse: if `row` returns a value, then `i + smu` did not overflow and
+`j ≤ i + smu`. So the precondition of `row_spec` cannot be dropped: `row`
+fails (panics in a debug build) exactly outside it. -/
+theorem row_ok_imp (i j smu r : Usize)
+    (h : generated.sundials_band.row i j smu = ok r) :
+    i.val + smu.val ≤ Usize.max ∧ j.val ≤ i.val + smu.val := by
+  unfold generated.sundials_band.row at h
+  have ha := UScalar.add_equiv i smu
+  split at ha
+  · rename_i z heq
+    rw [Result.match.isOk] at heq
+    rw [heq] at h
+    simp only [bind_ok] at h
+    have hs := UScalar.sub_equiv z j
+    split at hs
+    · rename_i t heq2
+      rw [Result.match.isOk] at heq2
+      obtain ⟨hz1, hz2, _⟩ := ha
+      obtain ⟨hs1, hs2, _⟩ := hs
+      have hm : Usize.max + 1 = 2 ^ UScalarTy.Usize.numBits := by
+        simp [Usize.max, Usize.numBits]
+      omega
+    · rename_i e heq2
+      rw [Result.match.isVis] at heq2
+      rw [heq2] at h
+      simp at h
+    · exact hs.elim
+  · rename_i e heq
+    rw [Result.match.isVis] at heq
+    rw [heq] at h
+    simp at h
+  · exact ha.elim
+
 end sundials_core.math.proof
