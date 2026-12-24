@@ -789,6 +789,10 @@ pub fn compute_edge_inflation_bdf(
         (None, None, None)
     };
 
+    if !n_tot_kg.is_finite() {
+        return Err(format!("Non-finite N_tot_KG={n_tot_kg} for delta={delta}"));
+    }
+
     // Second clean CVODE pass directly to sorted target times `n_tot_kg - Nt`
     let mut valid_targets: Vec<(usize, f64)> = n_targets
         .iter()
@@ -796,7 +800,7 @@ pub fn compute_edge_inflation_bdf(
         .filter(|&nt| n_tot_kg > (nt as f64) + 2.0)
         .map(|nt| (nt, n_tot_kg - (nt as f64)))
         .collect();
-    valid_targets.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap());
+    valid_targets.sort_by(|a, b| a.1.total_cmp(&b.1));
 
     let mut states_by_n: Vec<(usize, f64, f64)> = Vec::new();
     if !valid_targets.is_empty() {
@@ -1010,7 +1014,9 @@ pub fn run_all_controls() -> Result<ControlsReport, String> {
     // POS_4: Inflection-point analytic asymptotic e-fold check at delta=1e-8
     let inf_d8 = compute_edge_inflation_bdf(1e-8, &[55], LAM_S, true)?;
     let n_asymp_d8 = std::f64::consts::PI / (22.4 * (1e-8_f64).sqrt());
-    let n_tot_psr_d8 = inf_d8.n_tot_psr.unwrap();
+    let n_tot_psr_d8 = inf_d8
+        .n_tot_psr
+        .ok_or_else(|| "POS_4 missing n_tot_psr".to_string())?;
     let rel_err = (n_tot_psr_d8 - n_asymp_d8).abs() / n_asymp_d8;
     if rel_err >= 1e-3 {
         return Err(format!("POS_4 analytic limit failed: rel_err={rel_err:e}"));
