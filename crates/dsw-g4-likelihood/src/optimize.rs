@@ -261,27 +261,27 @@ fn coarse_grid_and_steps(
             vec![0.0012, 0.003, 0.00015, 0.08],
         ),
         ModelFamily::M1Edge => {
-            let mut grid = Vec::with_capacity(16);
-            for &ld in &[-5.0, -3.2, -1.8, -1.05] {
-                for &phi in &[-0.20, 0.04, 0.28, 0.65] {
+            let mut grid = Vec::with_capacity(20);
+            for &ld in &[-5.5, -3.8, -2.2, -1.1] {
+                for &phi in &[-0.25, -0.04, 0.18, 0.48, 0.85] {
                     grid.push(vec![wbc_hint, h_hint, wb_hint, ld, phi]);
                 }
             }
             (grid, vec![0.0012, 0.0025, 0.00015, 0.18, 0.07])
         }
         ModelFamily::MThawHilltop => {
-            let mut grid = Vec::with_capacity(12);
-            for &k in &[0.5, 1.2, 2.0, 2.8] {
-                for &pk in &[0.12, 0.42, 0.72] {
+            let mut grid = Vec::with_capacity(16);
+            for &k in &[0.4, 1.1, 1.9, 2.8] {
+                for &pk in &[0.08, 0.32, 0.58, 0.82] {
                     grid.push(vec![wbc_hint, h_hint, wb_hint, k, pk]);
                 }
             }
             (grid, vec![0.0012, 0.0025, 0.00015, 0.18, 0.07])
         }
         ModelFamily::Cpl => {
-            let mut grid = Vec::with_capacity(9);
-            for &w0 in &[-1.20, -0.85, -0.55] {
-                for &wa in &[-1.60, -0.60, 0.20] {
+            let mut grid = Vec::with_capacity(16);
+            for &w0 in &[-1.15, -0.85, -0.60, -0.35] {
+                for &wa in &[-2.20, -1.20, -0.40, 0.20] {
                     if w0 + wa < -0.02 {
                         grid.push(vec![wbc_hint, h_hint, wb_hint, w0, wa]);
                     }
@@ -305,7 +305,11 @@ fn align_seed_to_cmb(
     let Some(cmb) = like.cmb else {
         return out;
     };
-    out[0] = cmb.mean[2].clamp(0.06, 0.30);
+    let wbc_target = match cmb.third_param {
+        crate::likelihood::CmbThirdParam::Wbc => cmb.mean[2],
+        crate::likelihood::CmbThirdParam::Wm => cmb.mean[2] - rad.w_nu_m0,
+    };
+    out[0] = wbc_target.clamp(0.06, 0.30);
     out[2] = cmb.mean[1].clamp(0.015, 0.030);
     let target = cmb.mean[0];
 

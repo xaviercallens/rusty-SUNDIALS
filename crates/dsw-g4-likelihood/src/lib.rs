@@ -414,6 +414,47 @@ mod tests {
     }
 
     #[test]
+    fn inv_cov_matches_cholesky_exact() {
+        let rad = RadiationNu::standard();
+        let nuis = CosmoNuisance {
+            omega_m0: 0.30,
+            h: 0.68,
+            omega_b: 0.0223,
+        };
+        let bg = FlatBackground::build(nuis, DarkEnergyModel::M0Lambda, rad).expect("bg");
+        let pts = vec![
+            SnPoint { z_cmb: 0.05, z_hel: 0.051, m_b: 17.50 },
+            SnPoint { z_cmb: 0.30, z_hel: 0.302, m_b: 21.70 },
+            SnPoint { z_cmb: 0.80, z_hel: 0.801, m_b: 24.15 },
+        ];
+        // Simple SPD 3x3 covariance and its exact analytical inverse
+        let cov = vec![
+            vec![0.04, 0.01, 0.005],
+            vec![0.01, 0.05, 0.008],
+            vec![0.005, 0.008, 0.06],
+        ];
+        // Exact cofactor inverse of 3x3 symmetric matrix
+        let a = cov[0][0];
+        let b = cov[0][1];
+        let c = cov[0][2];
+        let d = cov[1][1];
+        let e = cov[1][2];
+        let f = cov[2][2];
+        let det = a * (d * f - e * e) - b * (b * f - c * e) + c * (b * e - c * d);
+        let inv = vec![
+            (d * f - e * e) / det, (c * e - b * f) / det, (b * e - c * d) / det,
+            (c * e - b * f) / det, (a * f - c * c) / det, (b * c - a * e) / det,
+            (b * e - c * d) / det, (b * c - a * e) / det, (a * d - b * b) / det,
+        ];
+        let sn_chol = SnLikelihood::new("chol", pts.clone(), &cov).expect("sn_chol");
+        let sn_inv = SnLikelihood::from_inv_cov("inv", pts, inv).expect("sn_inv");
+        let (c1, m1) = sn_chol.chi2_profiled_m(&bg).expect("c1");
+        let (c2, m2) = sn_inv.chi2_profiled_m(&bg).expect("c2");
+        assert!((c1 - c2).abs() < 1e-12, "chi2 mismatch: {c1} vs {c2}");
+        assert!((m1 - m2).abs() < 1e-12, "m_hat mismatch: {m1} vs {m2}");
+    }
+
+    #[test]
     fn all_five_g4_synthetic_controls_pass() {
         let rep = run_synthetic_controls().expect("all 5 G4 synthetic controls must pass");
         assert!(rep.syn1_lcdm_verdict.a5_inconclusive);

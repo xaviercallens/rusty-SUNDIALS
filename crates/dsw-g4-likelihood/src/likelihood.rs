@@ -110,6 +110,26 @@ impl BaoLikelihood {
         Self::new(ds.points.clone(), &ds.cov)
     }
 
+    /// Clone this BAO likelihood preserving its exact Cholesky covariance while replacing
+    /// the data vector values (used for noiseless synthetic controls on real covariances).
+    pub fn with_replaced_values(&self, new_values: &[f64]) -> Result<Self, String> {
+        if new_values.len() != self.points.len() {
+            return Err(format!(
+                "BAO replacement values ({}) != points ({})",
+                new_values.len(),
+                self.points.len()
+            ));
+        }
+        let mut pts = self.points.clone();
+        for (pt, &v) in pts.iter_mut().zip(new_values.iter()) {
+            pt.value = v;
+        }
+        Ok(Self {
+            points: pts,
+            chol: self.chol.clone(),
+        })
+    }
+
     /// Evaluate exact BAO chi^2 given background and recombination `r_d`.
     pub fn chi2(&self, bg: &FlatBackground, r_d_mpc: f64) -> Result<f64, String> {
         if !(r_d_mpc.is_finite() && r_d_mpc > 0.0) {
@@ -141,19 +161,35 @@ pub struct SnPoint {
     pub m_b: f64,
 }
 
+/// Precision representation for `SnLikelihood`: either Cholesky factor `L` of covariance `C`
+/// or direct symmetric inverse covariance `C^{-1}` (as distributed by DES-Dovekie).
+#[derive(Debug, Clone)]
+enum SnPrecision {
+    Cholesky {
+        chol: CholeskyFactor,
+        /// Precomputed `L^{-1} 1`.
+        l_inv_ones: Vec<f64>,
+    },
+    InvCov {
+        n: usize,
+        /// Row-major `n x n` symmetric inverse covariance `C^{-1}`.
+        inv_cov: Vec<f64>,
+        /// Precomputed `C^{-1} 1`.
+        c_inv_ones: Vec<f64>,
+    },
+}
+
 /// Generic SNe Ia Gaussian likelihood with **exact analytical absolute-magnitude `M` profiling**.
 ///
 /// For `Delta_i = m_{b,i} - mu_theory(z_i)`:
 ///   `M_hat = (1^T C^{-1} Delta) / (1^T C^{-1} 1)`,
-///   `chi2_SN = Delta^T C^{-1} Delta - (1^T C^{-1} Delta)^2 / (1^T C^{-1} 1)`.
+///   `chi2_SN = (Delta - M_hat 1)^T C^{-1} (Delta - M_hat 1)`.
 #[derive(Debug, Clone)]
 pub struct SnLikelihood {
     pub name: String,
     pub points: Vec<SnPoint>,
-    chol: CholeskyFactor,
-    /// Precomputed `L^{-1} 1`.
-    l_inv_ones: Vec<f64>,
-    /// Precomputed `1^T C^{-1} 1 = ||L^{-1} 1||_2^2`.
+    prec: SnPrecision,
+    /// Precomputed `1^T C^{-1} 1`.
     ones_c_inv_ones: f64,
 }
 
@@ -172,9 +208,76 @@ impl SnLikelihood {
         Ok(Self {
             name: name.into(),
             points,
-            chol,
-            l_inv_ones,
+            prec: SnPrecision::Cholesky { chol, l_inv_ones },
             ones_c_inv_ones,
+        })
+    }
+
+    /// Construct directly from a pre-inverted symmetric `n x n` inverse covariance matrix `C^{-1}`
+    /// (row-major flat `Vec<f64>` of length `n * n`, e.g. DES-Dovekie `covtot_inv_000.npz`).
+    pub fn from_inv_cov(
+        name: impl Into<String>,
+        points: Vec<SnPoint>,
+        inv_cov: Vec<f64>,
+    ) -> Result<Self, String> {
+        let n = points.len();
+        if n == 0 {
+            return Err("empty SN point list".into());
+        }
+        if inv_cov.len() != n * n {
+            return Err(format!(
+                "SN inv_cov len ({}) != n*n ({})",
+                inv_cov.len(),
+                n * n
+            ));
+        }
+        let mut c_inv_ones = vec![0.0_f64; n];
+        for i in 0..n {
+            let row = &inv_cov[i * n..(i + 1) * n];
+            let mut sum = 0.0_f64;
+            for &v in row {
+                if !v.is_finite() {
+                    return Err(format!("non-finite inv_cov entry in row {i}"));
+                }
+                sum += v;
+            }
+            c_inv_ones[i] = sum;
+        }
+        let ones_c_inv_ones: f64 = c_inv_ones.iter().sum();
+        if !(ones_c_inv_ones.is_finite() && ones_c_inv_ones > 0.0) {
+            return Err("invalid 1^T C^{-1} 1 in SnLikelihood::from_inv_cov".into());
+        }
+        Ok(Self {
+            name: name.into(),
+            points,
+            prec: SnPrecision::InvCov {
+                n,
+                inv_cov,
+                c_inv_ones,
+            },
+            ones_c_inv_ones,
+        })
+    }
+
+    /// Clone this SN likelihood preserving its exact covariance/inverse-covariance and redshifts
+    /// while replacing observed magnitudes (for noiseless synthetic controls on real covariances).
+    pub fn with_replaced_m_b(&self, new_m_b: &[f64]) -> Result<Self, String> {
+        if new_m_b.len() != self.points.len() {
+            return Err(format!(
+                "SN replacement m_b ({}) != points ({})",
+                new_m_b.len(),
+                self.points.len()
+            ));
+        }
+        let mut pts = self.points.clone();
+        for (pt, &m) in pts.iter_mut().zip(new_m_b.iter()) {
+            pt.m_b = m;
+        }
+        Ok(Self {
+            name: self.name.clone(),
+            points: pts,
+            prec: self.prec.clone(),
+            ones_c_inv_ones: self.ones_c_inv_ones,
         })
     }
 
@@ -191,47 +294,114 @@ impl SnLikelihood {
             }
             delta.push(pt.m_b - mu_th);
         }
-        let y = self.chol.solve_lower(&delta)?;
-        let b_dot: f64 = y
-            .iter()
-            .zip(self.l_inv_ones.iter())
-            .map(|(&yi, &oi)| yi * oi)
-            .sum();
-        let m_hat = b_dot / self.ones_c_inv_ones;
-        // Compute ||L^{-1}(Delta - m_hat * 1)||_2^2 directly to avoid catastrophic cancellation
-        // (crucial when |M| ~ 19.3 and a_quad ~ 10^7-10^9 for full Pantheon+/DES-Dovekie catalogs).
-        let chi2: f64 = y
-            .iter()
-            .zip(self.l_inv_ones.iter())
-            .map(|(&yi, &oi)| {
-                let r = yi - m_hat * oi;
-                r * r
-            })
-            .sum();
-        Ok((chi2, m_hat))
+        match &self.prec {
+            SnPrecision::Cholesky { chol, l_inv_ones } => {
+                let y = chol.solve_lower(&delta)?;
+                let b_dot: f64 = y
+                    .iter()
+                    .zip(l_inv_ones.iter())
+                    .map(|(&yi, &oi)| yi * oi)
+                    .sum();
+                let m_hat = b_dot / self.ones_c_inv_ones;
+                // Compute ||L^{-1}(Delta - m_hat * 1)||_2^2 directly to avoid catastrophic cancellation
+                // (crucial when |M| ~ 19.3 and a_quad ~ 10^7-10^9 for full Pantheon+/DES-Dovekie catalogs).
+                let chi2: f64 = y
+                    .iter()
+                    .zip(l_inv_ones.iter())
+                    .map(|(&yi, &oi)| {
+                        let r = yi - m_hat * oi;
+                        r * r
+                    })
+                    .sum();
+                Ok((chi2, m_hat))
+            }
+            SnPrecision::InvCov {
+                n,
+                inv_cov,
+                c_inv_ones,
+            } => {
+                let b_dot: f64 = delta
+                    .iter()
+                    .zip(c_inv_ones.iter())
+                    .map(|(&di, &oi)| di * oi)
+                    .sum();
+                let m_hat = b_dot / self.ones_c_inv_ones;
+                // Shift residuals r = Delta - m_hat * 1 before quadratic contraction to prevent cancellation.
+                let r: Vec<f64> = delta.iter().map(|&di| di - m_hat).collect();
+                let mut chi2 = 0.0_f64;
+                let dim = *n;
+                for i in 0..dim {
+                    let row = &inv_cov[i * dim..(i + 1) * dim];
+                    let ri = r[i];
+                    chi2 += ri * ri * row[i];
+                    let mut off = 0.0_f64;
+                    for j in (i + 1)..dim {
+                        off += row[j] * r[j];
+                    }
+                    chi2 += 2.0 * ri * off;
+                }
+                Ok((chi2, m_hat))
+            }
+        }
     }
 }
 
-/// 3-parameter compressed CMB Gaussian prior on `(theta_*, omega_b, omega_bc)`.
+/// Interpretation of the 3rd component of the compressed CMB prior vector.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CmbThirdParam {
+    /// Primary G4 definition (`PREREG_DSW_addendum_G3.md` §3-2): `omega_bc = omega_b + omega_c`
+    /// strictly excluding massive neutrinos (zero double-counting).
+    Wbc,
+    /// Secondary diagnostic: `omega_m = omega_b + omega_c + omega_nu` (DESI DR2 Eq. A1 printed value).
+    Wm,
+}
+
+/// 3-parameter compressed CMB Gaussian prior on `(theta_*, omega_b, omega_bc [or omega_m])`.
 #[derive(Debug, Clone)]
 pub struct CmbCompressedPrior {
     pub mean: [f64; 3],
+    pub third_param: CmbThirdParam,
     chol: CholeskyFactor,
 }
 
 impl CmbCompressedPrior {
     pub fn new(mean: [f64; 3], cov: [[f64; 3]; 3]) -> Result<Self, String> {
-        let rows: Vec<Vec<f64>> = cov.iter().map(|r| r.to_vec()).collect();
-        let chol = CholeskyFactor::from_cov(&rows)?;
-        Ok(Self { mean, chol })
+        Self::new_with_mode(mean, cov, CmbThirdParam::Wbc)
     }
 
-    /// Evaluate exact 3-parameter compressed CMB chi^2 on `(theta_*, omega_b, omega_bc)`.
+    pub fn new_with_mode(
+        mean: [f64; 3],
+        cov: [[f64; 3]; 3],
+        third_param: CmbThirdParam,
+    ) -> Result<Self, String> {
+        let rows: Vec<Vec<f64>> = cov.iter().map(|r| r.to_vec()).collect();
+        let chol = CholeskyFactor::from_cov(&rows)?;
+        Ok(Self {
+            mean,
+            third_param,
+            chol,
+        })
+    }
+
+    /// Clone this CMB prior preserving its exact covariance while replacing the mean vector.
+    pub fn with_replaced_mean(&self, new_mean: [f64; 3]) -> Self {
+        Self {
+            mean: new_mean,
+            third_param: self.third_param,
+            chol: self.chol.clone(),
+        }
+    }
+
+    /// Evaluate exact 3-parameter compressed CMB chi^2.
     pub fn chi2(&self, bg: &FlatBackground, rec: &RecombinationObservables) -> Result<f64, String> {
+        let third_val = match self.third_param {
+            CmbThirdParam::Wbc => bg.wbc,
+            CmbThirdParam::Wm => bg.wbc + bg.rad.w_nu_m0,
+        };
         let r = [
             rec.theta_star - self.mean[0],
             bg.nuisance.omega_b - self.mean[1],
-            bg.wbc - self.mean[2],
+            third_val - self.mean[2],
         ];
         self.chol.quad_form(&r)
     }
