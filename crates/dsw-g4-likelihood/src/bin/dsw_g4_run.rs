@@ -102,7 +102,9 @@ fn parse_args() -> Result<CliConfig, String> {
                     "cov" => false,
                     "invcov" => true,
                     other => {
-                        return Err(format!("--sn mode must be 'cov' or 'invcov', got '{other}'"));
+                        return Err(format!(
+                            "--sn mode must be 'cov' or 'invcov', got '{other}'"
+                        ));
                     }
                 };
                 cfg.sn_specs.push(SnSpec {
@@ -187,11 +189,7 @@ fn load_bao(mean_path: &str, cov_path: &str) -> Result<BaoLikelihood, String> {
         }
     }
     if flat.len() != n * n {
-        return Err(format!(
-            "BAO cov count ({}) != n*n ({})",
-            flat.len(),
-            n * n
-        ));
+        return Err(format!("BAO cov count ({}) != n*n ({})", flat.len(), n * n));
     }
     let mut cov = Vec::with_capacity(n);
     for i in 0..n {
@@ -272,6 +270,7 @@ fn load_sn(spec: &SnSpec) -> Result<SnLikelihood, String> {
         ));
     }
     let mut flat = Vec::with_capacity(n * n);
+    #[allow(unknown_lints, clippy::chunks_exact_to_as_chunks)]
     for chunk in bytes.chunks_exact(8) {
         let arr: [u8; 8] = chunk
             .try_into()
@@ -489,8 +488,7 @@ fn run_eval_mode(
         .points_path
         .as_deref()
         .ok_or_else(|| "eval mode requires --points <path>".to_string())?;
-    let txt = fs::read_to_string(pts_path)
-        .map_err(|e| format!("read points '{pts_path}': {e}"))?;
+    let txt = fs::read_to_string(pts_path).map_err(|e| format!("read points '{pts_path}': {e}"))?;
     let mut rows = Vec::new();
     for (ln, line) in txt.lines().enumerate() {
         let s = line.trim();
@@ -499,7 +497,10 @@ fn run_eval_mode(
         }
         let toks: Vec<&str> = s.split_whitespace().collect();
         if toks.len() < 5 {
-            return Err(format!("points line {} expects 5 cols (label H0 ombh2 omch2 model)", ln + 1));
+            return Err(format!(
+                "points line {} expects 5 cols (label H0 ombh2 omch2 model)",
+                ln + 1
+            ));
         }
         let label = toks[0];
         let h0 = parse_f64(toks[1], "H0")?;
@@ -691,7 +692,13 @@ fn run_real_cov_control_mode(
         sn: None,
         recomb_model,
     };
-    let c_nosn = run_five_fits("MOCK(real cov) BAO+CMB", &like_nosn, rad, hint, cfg.max_iter)?;
+    let c_nosn = run_five_fits(
+        "MOCK(real cov) BAO+CMB",
+        &like_nosn,
+        rad,
+        hint,
+        cfg.max_iter,
+    )?;
     let nosn_set = c_nosn.chi2_set;
     let mut combos = vec![format_combo_json(&c_nosn, rad)];
     let mut sn_sets = Vec::with_capacity(mock_sns.len());
@@ -765,18 +772,23 @@ fn run() -> Result<(), String> {
                 .ok_or_else(|| "real-cov-control requires CMB".to_string())?;
             run_real_cov_control_mode(&cfg, b, c, &sns, recomb_model, rad)?
         }
-        other => return Err(format!("unknown mode '{other}' (expected eval|fit|real-cov-control)")),
+        other => {
+            return Err(format!(
+                "unknown mode '{other}' (expected eval|fit|real-cov-control)"
+            ));
+        }
     };
 
     if let Some(out_path) = &cfg.output_path {
+        #[allow(clippy::collapsible_if)]
         if let Some(parent) = Path::new(out_path).parent() {
             if !parent.as_os_str().is_empty() {
                 fs::create_dir_all(parent)
                     .map_err(|e| format!("create dir for '{out_path}': {e}"))?;
             }
         }
-        let mut f = fs::File::create(out_path)
-            .map_err(|e| format!("create output '{out_path}': {e}"))?;
+        let mut f =
+            fs::File::create(out_path).map_err(|e| format!("create output '{out_path}': {e}"))?;
         f.write_all(out_json.as_bytes())
             .map_err(|e| format!("write output '{out_path}': {e}"))?;
     } else {

@@ -461,9 +461,21 @@ mod tests {
         };
         let bg = FlatBackground::build(nuis, DarkEnergyModel::M0Lambda, rad).expect("bg");
         let pts = vec![
-            SnPoint { z_cmb: 0.05, z_hel: 0.051, m_b: 17.50 },
-            SnPoint { z_cmb: 0.30, z_hel: 0.302, m_b: 21.70 },
-            SnPoint { z_cmb: 0.80, z_hel: 0.801, m_b: 24.15 },
+            SnPoint {
+                z_cmb: 0.05,
+                z_hel: 0.051,
+                m_b: 17.50,
+            },
+            SnPoint {
+                z_cmb: 0.30,
+                z_hel: 0.302,
+                m_b: 21.70,
+            },
+            SnPoint {
+                z_cmb: 0.80,
+                z_hel: 0.801,
+                m_b: 24.15,
+            },
         ];
         // Simple SPD 3x3 covariance and its exact analytical inverse
         let cov = vec![
@@ -480,9 +492,15 @@ mod tests {
         let f = cov[2][2];
         let det = a * (d * f - e * e) - b * (b * f - c * e) + c * (b * e - c * d);
         let inv = vec![
-            (d * f - e * e) / det, (c * e - b * f) / det, (b * e - c * d) / det,
-            (c * e - b * f) / det, (a * f - c * c) / det, (b * c - a * e) / det,
-            (b * e - c * d) / det, (b * c - a * e) / det, (a * d - b * b) / det,
+            (d * f - e * e) / det,
+            (c * e - b * f) / det,
+            (b * e - c * d) / det,
+            (c * e - b * f) / det,
+            (a * f - c * c) / det,
+            (b * c - a * e) / det,
+            (b * e - c * d) / det,
+            (b * c - a * e) / det,
+            (a * d - b * b) / det,
         ];
         let sn_chol = SnLikelihood::new("chol", pts.clone(), &cov).expect("sn_chol");
         let sn_inv = SnLikelihood::from_inv_cov("inv", pts, inv).expect("sn_inv");
