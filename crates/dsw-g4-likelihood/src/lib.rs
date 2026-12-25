@@ -16,7 +16,9 @@ pub mod verdict;
 use qf_bao_distances::{BaoPoint, BaoQuantity};
 
 use crate::background::{CosmoNuisance, DarkEnergyModel, FlatBackground, RadiationNu};
-use crate::likelihood::{BaoLikelihood, CmbCompressedPrior, CombinedLikelihood, SnLikelihood, SnPoint};
+use crate::likelihood::{
+    BaoLikelihood, CmbCompressedPrior, CombinedLikelihood, SnLikelihood, SnPoint,
+};
 use crate::optimize::{ModelFamily, ProfileFitResult, profile_fit};
 use crate::recombination::{RecombinationModel, RecombinationObservables, solve_recombination};
 use crate::verdict::{A0pDiagnostic, ModelChi2Set, VoletAVerdict};
@@ -72,7 +74,11 @@ pub fn build_synthetic_mock(
             BaoQuantity::DhOverRd => bg.hubble_distance_mpc(z) / rec.r_d_mpc,
             BaoQuantity::DvOverRd => bg.dv_mpc(z) / rec.r_d_mpc,
         };
-        bao_pts.push(BaoPoint { z, value: val, quantity: q });
+        bao_pts.push(BaoPoint {
+            z,
+            value: val,
+            quantity: q,
+        });
         let sig = rel_sig * val;
         bao_cov[i][i] = sig * sig;
     }
@@ -196,8 +202,13 @@ pub fn run_synthetic_controls() -> Result<SyntheticControlReport, String> {
     };
 
     // SYN_1: Noiseless Lambda-CDM mock -> MUST give chi2(M0) ~ 0 and verdict A5 (inconclusive)
-    let (bao1, cmb1, sn1) =
-        build_synthetic_mock(truth_nuis, DarkEnergyModel::M0Lambda, rad, recomb_model, -19.25)?;
+    let (bao1, cmb1, sn1) = build_synthetic_mock(
+        truth_nuis,
+        DarkEnergyModel::M0Lambda,
+        rad,
+        recomb_model,
+        -19.25,
+    )?;
     let like1_sn = CombinedLikelihood {
         bao: Some(&bao1),
         cmb: Some(&cmb1),
@@ -227,7 +238,10 @@ pub fn run_synthetic_controls() -> Result<SyntheticControlReport, String> {
     // and verify A2 excludes A3!
     let (bao2, cmb2, sn2) = build_synthetic_mock(
         truth_nuis,
-        DarkEnergyModel::Cpl { w0: -0.60, wa: -1.60 },
+        DarkEnergyModel::Cpl {
+            w0: -0.60,
+            wa: -1.60,
+        },
         rad,
         recomb_model,
         -19.30,
@@ -330,14 +344,38 @@ pub fn run_synthetic_controls() -> Result<SyntheticControlReport, String> {
 
     // SYN_5: Exhaustive Volet A decision-logic negative controls (3-catalog unanimity + A2 exclusion)
     // 5a: 2 catalogs cross A2 + 1 does not => MUST NOT trigger A2
-    let hi_a2 = ModelChi2Set { m0: 100.0, m0p: 95.0, m1: 60.0, m_thaw: 61.0, cpl: 25.0 };
-    let lo_a2 = ModelChi2Set { m0: 100.0, m0p: 95.0, m1: 60.0, m_thaw: 61.0, cpl: 40.0 };
-    let nosn_hi = ModelChi2Set { m0: 30.0, m0p: 28.0, m1: 15.0, m_thaw: 16.0, cpl: 10.0 };
+    let hi_a2 = ModelChi2Set {
+        m0: 100.0,
+        m0p: 95.0,
+        m1: 60.0,
+        m_thaw: 61.0,
+        cpl: 25.0,
+    };
+    let lo_a2 = ModelChi2Set {
+        m0: 100.0,
+        m0p: 95.0,
+        m1: 60.0,
+        m_thaw: 61.0,
+        cpl: 40.0,
+    };
+    let nosn_hi = ModelChi2Set {
+        m0: 30.0,
+        m0p: 28.0,
+        m1: 15.0,
+        m_thaw: 16.0,
+        cpl: 10.0,
+    };
     let v5a = VoletAVerdict::classify(&[hi_a2, hi_a2, lo_a2], &nosn_hi);
     // 5b: All 3 catalogs cross BOTH A2 (M1-CPL=35>=28.74) AND raw A3 (M0-M1=40>=11.83) => A2 MUST exclude A3 and A4
     let v5b = VoletAVerdict::classify(&[hi_a2, hi_a2, hi_a2], &nosn_hi);
     // 5c: A1 crosses on all 3 SN catalogs (>=28.74) but fails no-SN (<11.83) => A1 MUST NOT trigger
-    let nosn_lo = ModelChi2Set { m0: 20.0, m0p: 19.0, m1: 15.0, m_thaw: 15.0, cpl: 14.0 };
+    let nosn_lo = ModelChi2Set {
+        m0: 20.0,
+        m0p: 19.0,
+        m1: 15.0,
+        m_thaw: 15.0,
+        cpl: 14.0,
+    };
     let v5c = VoletAVerdict::classify(&[lo_a2, lo_a2, lo_a2], &nosn_lo);
 
     let logic_ok = !v5a.a2_edge_refuted

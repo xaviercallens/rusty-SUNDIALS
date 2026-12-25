@@ -52,8 +52,7 @@ fn run() -> Result<(), String> {
     );
     println!(
         "  [PASS] SYN_4  M0' trough mock       -> A0'={:?} (dchi2[M0-M0']={:.2})",
-        rep.syn4_m0p_verdict.a0p,
-        rep.syn4_delta_chi2_m0_m0p,
+        rep.syn4_m0p_verdict.a0p, rep.syn4_delta_chi2_m0_m0p,
     );
     println!(
         "  [PASS] SYN_5  Volet A logic matrix  -> pass={} (3-catalog unanimity + A2 exclusion + no-SN gate)",

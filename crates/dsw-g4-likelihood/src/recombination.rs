@@ -72,9 +72,7 @@ pub fn sound_horizon_mpc(bg: &FlatBackground, z_lim: f64) -> f64 {
     let u_max = a_lim.sqrt();
     let rb_pref = 0.75 * (bg.nuisance.omega_b / bg.rad.w_gamma);
     let w_rad = bg.rad.w_gamma + bg.rad.w_nu_ur;
-    let w_de_early = bg.nuisance.h * bg.nuisance.h
-        - (bg.wbc + bg.rad.w_nu_m0)
-        - w_rad;
+    let w_de_early = bg.nuisance.h * bg.nuisance.h - (bg.wbc + bg.rad.w_nu_m0) - w_rad;
     let integrand = |u: f64| {
         let a = u * u;
         let rb = rb_pref * a;
@@ -106,10 +104,8 @@ pub fn solve_recfast_redshifts_exact(
         let a = 1.0 / (1.0 + z);
         let inv_a3 = 1.0 / (a * a * a);
         let inv_a4 = inv_a3 / a;
-        let w_tot = (rad.w_gamma + rad.w_nu_ur) * inv_a4
-            + rad.w_nu_massive_at(a)
-            + wbc * inv_a3
-            + 0.30; // negligible at z >= 20 (< 1e-4 effect on H, < 1e-5 on z_*)
+        let w_tot =
+            (rad.w_gamma + rad.w_nu_ur) * inv_a4 + rad.w_nu_massive_at(a) + wbc * inv_a3 + 0.30; // negligible at z >= 20 (< 1e-4 effect on H, < 1e-5 on z_*)
         h100_si * w_tot.sqrt()
     };
 
@@ -125,8 +121,8 @@ pub fn solve_recfast_redshifts_exact(
         let n_h = n_h0 * zp1 * zp1 * zp1;
         let hz = h_si_early(z);
         let ah = alpha_h_recfast(temp);
-        let q_th = (2.0 * std::f64::consts::PI * M_E * K_B * temp / (H_PLANCK * H_PLANCK))
-            .powf(1.5);
+        let q_th =
+            (2.0 * std::f64::consts::PI * M_E * K_B * temp / (H_PLANCK * H_PLANCK)).powf(1.5);
         let beta_h = ah * q_th * (-E_2C_K / temp).exp();
         let k_h = (LAMBDA_LYA * LAMBDA_LYA * LAMBDA_LYA) / (8.0 * std::f64::consts::PI * hz);
         let c_h = (1.0 + k_h * LAMBDA_H * n_h * (1.0 - xp))
@@ -175,9 +171,7 @@ pub fn solve_recfast_redshifts_exact(
     let taud_total = y_end[2];
 
     let locate = |use_drag: bool, total: f64, label: &str| -> Result<f64, String> {
-        let tau_at = |idx: usize| -> f64 {
-            total - if use_drag { pts[idx].2 } else { pts[idx].1 }
-        };
+        let tau_at = |idx: usize| -> f64 { total - if use_drag { pts[idx].2 } else { pts[idx].1 } };
         for i in 0..pts.len().saturating_sub(1) {
             let t0 = tau_at(i);
             let t1 = tau_at(i + 1);
@@ -194,7 +188,10 @@ pub fn solve_recfast_redshifts_exact(
                     let l1 = (0.0 - x0) * (0.0 - x2) / ((x1 - x0) * (x1 - x2));
                     let l2 = (0.0 - x0) * (0.0 - x1) / ((x2 - x0) * (x2 - x1));
                     let z_quad = l0 * z0 + l1 * z1 + l2 * z2;
-                    if z_quad.is_finite() && z_quad >= z1.min(z0) - 0.1 && z_quad <= z1.max(z0) + 0.1 {
+                    if z_quad.is_finite()
+                        && z_quad >= z1.min(z0) - 0.1
+                        && z_quad <= z1.max(z0) + 0.1
+                    {
                         return Ok(z_quad);
                     }
                 }
@@ -295,7 +292,8 @@ pub fn solve_recombination_fast(
 ) -> Result<RecombinationObservables, String> {
     let wb = bg.nuisance.omega_b;
     let wbc = bg.wbc;
-    let (z_star_raw, z_drag_raw) = if (0.018..=0.027).contains(&wb) && (0.10..=0.20).contains(&wbc) {
+    let (z_star_raw, z_drag_raw) = if (0.018..=0.027).contains(&wb) && (0.10..=0.20).contains(&wbc)
+    {
         match RECFAST_CACHE.get_or_init(build_recfast_surface) {
             Ok(surf) => eval_surface(surf, wb, wbc),
             Err(_) => solve_recfast_redshifts_exact(wb, wbc, bg.rad)?,

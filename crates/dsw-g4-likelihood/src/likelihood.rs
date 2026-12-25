@@ -26,7 +26,10 @@ impl CholeskyFactor {
         }
         for (i, row) in cov.iter().enumerate() {
             if row.len() != n {
-                return Err(format!("covariance row {i} has len {}, expected {n}", row.len()));
+                return Err(format!(
+                    "covariance row {i} has len {}, expected {n}",
+                    row.len()
+                ));
             }
         }
         let mut l = vec![0.0_f64; n * n];
@@ -36,7 +39,10 @@ impl CholeskyFactor {
                 if !sum.is_finite() {
                     return Err(format!("non-finite covariance entry at ({i}, {j})"));
                 }
-                if i != j && (cov[i][j] - cov[j][i]).abs() > 1e-10 * (cov[i][i].abs() * cov[j][j].abs()).sqrt().max(1e-30) {
+                if i != j
+                    && (cov[i][j] - cov[j][i]).abs()
+                        > 1e-10 * (cov[i][i].abs() * cov[j][j].abs()).sqrt().max(1e-30)
+                {
                     return Err(format!("covariance matrix not symmetric at ({i}, {j})"));
                 }
                 for k in 0..j {
@@ -44,7 +50,9 @@ impl CholeskyFactor {
                 }
                 if i == j {
                     if sum <= 0.0 || !sum.is_finite() {
-                        return Err(format!("covariance not positive-definite at pivot {i} (sum={sum:e})"));
+                        return Err(format!(
+                            "covariance not positive-definite at pivot {i} (sum={sum:e})"
+                        ));
                     }
                     l[i * n + j] = sum.sqrt();
                 } else {
@@ -99,7 +107,11 @@ pub struct BaoLikelihood {
 impl BaoLikelihood {
     pub fn new(points: Vec<BaoPoint>, cov: &[Vec<f64>]) -> Result<Self, String> {
         if points.len() != cov.len() {
-            return Err(format!("BAO points ({}) != cov dim ({})", points.len(), cov.len()));
+            return Err(format!(
+                "BAO points ({}) != cov dim ({})",
+                points.len(),
+                cov.len()
+            ));
         }
         let chol = CholeskyFactor::from_cov(cov)?;
         Ok(Self { points, chol })
@@ -194,9 +206,17 @@ pub struct SnLikelihood {
 }
 
 impl SnLikelihood {
-    pub fn new(name: impl Into<String>, points: Vec<SnPoint>, cov: &[Vec<f64>]) -> Result<Self, String> {
+    pub fn new(
+        name: impl Into<String>,
+        points: Vec<SnPoint>,
+        cov: &[Vec<f64>],
+    ) -> Result<Self, String> {
         if points.len() != cov.len() {
-            return Err(format!("SN points ({}) != cov dim ({})", points.len(), cov.len()));
+            return Err(format!(
+                "SN points ({}) != cov dim ({})",
+                points.len(),
+                cov.len()
+            ));
         }
         let chol = CholeskyFactor::from_cov(cov)?;
         let ones = vec![1.0_f64; points.len()];
