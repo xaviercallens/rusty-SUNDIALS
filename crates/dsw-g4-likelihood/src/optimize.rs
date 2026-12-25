@@ -223,6 +223,7 @@ where
 
         // Shrink toward best vertex
         let best_p = simplex[0].0.clone();
+        #[allow(clippy::needless_range_loop)]
         for k in 1..=n {
             let mut p: Vec<f64> = (0..n)
                 .map(|j| best_p[j] + sigma * (simplex[k].0[j] - best_p[j]))
@@ -247,10 +248,7 @@ fn coarse_grid_and_steps(
 ) -> (Vec<Vec<f64>>, Vec<f64>) {
     match family {
         ModelFamily::M0Lambda => (
-            vec![
-                vec![wbc_hint, h_hint, wb_hint],
-                vec![0.142, 0.68, 0.02235],
-            ],
+            vec![vec![wbc_hint, h_hint, wb_hint], vec![0.142, 0.68, 0.02235]],
             vec![0.0015, 0.004, 0.00015],
         ),
         ModelFamily::M0pTrough => (
@@ -328,6 +326,7 @@ fn align_seed_to_cmb(
     let mut bracket: Option<(f64, f64, f64)> = None;
     for &h_try in &H_LADDER {
         if let Some(err) = theta_err(h_try) {
+            #[allow(clippy::collapsible_if)]
             if let Some((h_p, e_p)) = prev {
                 if e_p * err <= 0.0 {
                     bracket = Some((h_p, h_try, e_p));
@@ -389,7 +388,8 @@ pub fn profile_fit(
 ) -> Result<ProfileFitResult, String> {
     let wbc_hint = (nuisance_hint.omega_m0 * nuisance_hint.h * nuisance_hint.h - rad.w_nu_m0)
         .clamp(0.08, 0.25);
-    let (grid, steps) = coarse_grid_and_steps(family, wbc_hint, nuisance_hint.h, nuisance_hint.omega_b);
+    let (grid, steps) =
+        coarse_grid_and_steps(family, wbc_hint, nuisance_hint.h, nuisance_hint.omega_b);
 
     // Stage 1: global CMB-manifold coarse scan (deterministic parallel map, fixed order sort).
     let mut ranked: Vec<(usize, Vec<f64>, f64)> = grid
