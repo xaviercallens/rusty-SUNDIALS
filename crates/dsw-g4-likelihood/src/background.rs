@@ -166,8 +166,7 @@ impl RadiationNu {
     pub fn standard() -> Self {
         let w_gamma = omega_gamma_h2(T_CMB_K);
         let n_per = N_EFF / 3.0;
-        let t_nu0_ev =
-            K_B_EV_PER_K * T_CMB_K * (4.0_f64 / 11.0).cbrt() * n_per.powf(0.25);
+        let t_nu0_ev = K_B_EV_PER_K * T_CMB_K * (4.0_f64 / 11.0).cbrt() * n_per.powf(0.25);
         let y0 = SUM_MNU_EV / t_nu0_ev;
         let w_nu1_ur = w_gamma * (7.0 / 8.0) * (4.0_f64 / 11.0).powf(4.0 / 3.0) * n_per;
         let w_nu_ur = 2.0 * w_nu1_ur;
@@ -321,7 +320,11 @@ const SCALAR_GRID_STEPS: usize = 24;
 #[derive(Debug, Clone)]
 enum DeHistory {
     Constant(f64),
-    Cpl { w_de0: f64, w0: f64, wa: f64 },
+    Cpl {
+        w_de0: f64,
+        w0: f64,
+        wa: f64,
+    },
     /// Cubic-Hermite table of `Omega_DE(N) * h^2` and its derivative `d(w_de)/dN`
     /// on uniform grid `N_k = n_ini + k * dn`, `k = 0..=SCALAR_GRID_STEPS`.
     ScalarTable {
@@ -883,7 +886,9 @@ fn solve_scalar_background_additive(
         v
     } else {
         if eval_end(0.0)? > 0.0 {
-            return Err(format!("M0' overcloses flat universe at V0=0 for psi_i={psi_i}"));
+            return Err(format!(
+                "M0' overcloses flat universe at V0=0 for psi_i={psi_i}"
+            ));
         }
         let lo = 0.0;
         let mut hi = (1.5 * (1.0 - nuisance.omega_m0)).max(0.5);

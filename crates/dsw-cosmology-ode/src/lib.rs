@@ -102,7 +102,14 @@ impl ScalarSolution {
 }
 
 /// Brent's root-finding algorithm on a verified bracket `[a, b]` with `f(a) * f(b) <= 0`.
-pub fn brentq<F>(mut f: F, mut a: f64, mut b: f64, xtol: f64, rtol: f64, max_iter: usize) -> Result<f64, String>
+pub fn brentq<F>(
+    mut f: F,
+    mut a: f64,
+    mut b: f64,
+    xtol: f64,
+    rtol: f64,
+    max_iter: usize,
+) -> Result<f64, String>
 where
     F: FnMut(f64) -> f64,
 {
@@ -192,6 +199,7 @@ where
 ///
 /// If `guard_positive_f` is true (e.g. hilltop `M_thaw`), steps via `Task::OneStep` and aborts
 /// cleanly if `f(phi) <= 1e-9` or `x^2 >= 5.95`.
+#[allow(clippy::too_many_arguments)]
 pub fn integrate_frw_bdf<P>(
     pot_fn: P,
     v0_tilde: f64,
@@ -218,7 +226,11 @@ where
             return Err("non-positive potential".into());
         }
         let vt = v0_tilde * f;
-        let om_a = if n_val < 200.0 { om0 * (-3.0 * n_val).exp() } else { 0.0 };
+        let om_a = if n_val < 200.0 {
+            om0 * (-3.0 * n_val).exp()
+        } else {
+            0.0
+        };
         let e2 = (om_a + vt) / denom_k;
         if e2 <= 0.0 || !e2.is_finite() {
             return Err("non-positive E^2".into());
@@ -300,7 +312,17 @@ where
     }
 
     let residual = |v0: f64| -> f64 {
-        match integrate_frw_bdf(pot_fn, v0, phi_i, om0, n_ini, &[0.0], rtol, atol, allow_negative_v) {
+        match integrate_frw_bdf(
+            pot_fn,
+            v0,
+            phi_i,
+            om0,
+            n_ini,
+            &[0.0],
+            rtol,
+            atol,
+            allow_negative_v,
+        ) {
             Ok((pts, _)) => {
                 let (phi0, x0) = pts[0];
                 if x0 * x0 >= 5.95 {
@@ -358,13 +380,29 @@ where
     let n_fit: Vec<f64> = a_fit.iter().map(|a| a.ln()).collect();
 
     let (pts_z_asc, steps) = match integrate_frw_bdf(
-        pot_fn, v0_star, phi_i, om0, n_ini, &z_ns, rtol, atol, allow_negative_v,
+        pot_fn,
+        v0_star,
+        phi_i,
+        om0,
+        n_ini,
+        &z_ns,
+        rtol,
+        atol,
+        allow_negative_v,
     ) {
         Ok(v) => v,
         Err(_) => return ScalarSolution::failed("potential_crossed_zero"),
     };
     let (pts_fit, _) = match integrate_frw_bdf(
-        pot_fn, v0_star, phi_i, om0, n_ini, &n_fit, rtol, atol, allow_negative_v,
+        pot_fn,
+        v0_star,
+        phi_i,
+        om0,
+        n_ini,
+        &n_fit,
+        rtol,
+        atol,
+        allow_negative_v,
     ) {
         Ok(v) => v,
         Err(_) => return ScalarSolution::failed("cpl_fit_integration_failed"),
@@ -441,7 +479,13 @@ where
 
 /// Shoot additive quadratic trough `V_tilde(psi) = V0_tilde + 0.5 * (m/H_0)^2 / 3 * psi^2`
 /// (`M0'` at `m = sqrt(3) H_0` and `P3` heavy control at `m = 12.516866 H_0`).
-pub fn shoot_additive_quadratic_bdf(m_over_h0: f64, psi_i: f64, om0: f64, rtol: f64, atol: f64) -> ScalarSolution {
+pub fn shoot_additive_quadratic_bdf(
+    m_over_h0: f64,
+    psi_i: f64,
+    om0: f64,
+    rtol: f64,
+    atol: f64,
+) -> ScalarSolution {
     let n_ini = -(1.0 + Z_INI).ln();
     let c_m = (m_over_h0 * m_over_h0) / 3.0;
 
@@ -563,7 +607,11 @@ pub fn check_m1_future_deceleration_bdf(
     let q_of = |n_val: f64, p: f64, x: f64| -> f64 {
         let (f, _, _, _) = m1_shape(p, delta, LAM_S);
         let vt = v0_tilde * f;
-        let om_a = if n_val < 200.0 { om0 * (-3.0 * n_val).exp() } else { 0.0 };
+        let om_a = if n_val < 200.0 {
+            om0 * (-3.0 * n_val).exp()
+        } else {
+            0.0
+        };
         let e2 = (om_a + vt) / (1.0 - x * x / 6.0);
         let om_m = if e2 > 0.0 { om_a / e2 } else { 0.0 };
         -1.0 + 1.5 * om_m + 0.5 * x * x
@@ -583,7 +631,11 @@ pub fn check_m1_future_deceleration_bdf(
         let x = y[1];
         let (f, dln_v, _, _) = m1_shape(p, delta, LAM_S);
         let vt = v0_tilde * f;
-        let om_a = if n_val < 200.0 { om0 * (-3.0 * n_val).exp() } else { 0.0 };
+        let om_a = if n_val < 200.0 {
+            om0 * (-3.0 * n_val).exp()
+        } else {
+            0.0
+        };
         let e2 = (om_a + vt) / (1.0 - x * x / 6.0);
         yd[0] = x;
         yd[1] = -(3.0 - 0.5 * x * x - 1.5 * om_a / e2) * x - 3.0 * (vt * dln_v) / e2;
@@ -651,6 +703,7 @@ fn simpson_adaptive<F>(f: &F, a: f64, b: f64, eps: f64, depth: usize) -> f64
 where
     F: Fn(f64) -> f64,
 {
+    #[allow(clippy::too_many_arguments)]
     fn rec<F: Fn(f64) -> f64>(
         f: &F,
         a: f64,
@@ -746,7 +799,11 @@ pub fn compute_edge_inflation_bdf(
         .rtol(1e-11)
         .atol(1e-13)
         .max_steps(300_000)
-        .build(make_rhs(), 0.0, SerialVector::from_slice(&[phi_init, x_init]))
+        .build(
+            make_rhs(),
+            0.0,
+            SerialVector::from_slice(&[phi_init, x_init]),
+        )
         .map_err(|e| format!("{e:?}"))?;
 
     let mut t_prev = 0.0;
@@ -770,7 +827,8 @@ pub fn compute_edge_inflation_bdf(
                 }
             }
             let t_end = 0.5 * (lo + hi);
-            cv.get_dky(t_end, 0, &mut buf).map_err(|e| format!("{e:?}"))?;
+            cv.get_dky(t_end, 0, &mut buf)
+                .map_err(|e| format!("{e:?}"))?;
             n_tot_kg = Some(t_end);
             phi_end_kg = buf[0];
             break;
@@ -781,9 +839,29 @@ pub fn compute_edge_inflation_bdf(
 
     // Optional PSR diagnostic
     let (phi_left_sr, phi_end_sr, n_tot_psr) = if include_psr {
-        let pl = brentq(|p| m1_shape(p, delta, lam_s).1.abs() - 2.0_f64.sqrt(), -3.0, 0.0, 1e-12, 1e-12, 100)?;
-        let pe = brentq(|p| m1_shape(p, delta, lam_s).1.abs() - 2.0_f64.sqrt(), 0.0, 3.0, 1e-12, 1e-12, 100)?;
-        let ntot = simpson_adaptive(&|p| 1.0 / m1_shape(p, delta, lam_s).1.abs(), pl, pe, 1e-10, 22);
+        let pl = brentq(
+            |p| m1_shape(p, delta, lam_s).1.abs() - 2.0_f64.sqrt(),
+            -3.0,
+            0.0,
+            1e-12,
+            1e-12,
+            100,
+        )?;
+        let pe = brentq(
+            |p| m1_shape(p, delta, lam_s).1.abs() - 2.0_f64.sqrt(),
+            0.0,
+            3.0,
+            1e-12,
+            1e-12,
+            100,
+        )?;
+        let ntot = simpson_adaptive(
+            &|p| 1.0 / m1_shape(p, delta, lam_s).1.abs(),
+            pl,
+            pe,
+            1e-10,
+            22,
+        );
         (Some(pl), Some(pe), Some(ntot))
     } else {
         (None, None, None)
@@ -808,7 +886,11 @@ pub fn compute_edge_inflation_bdf(
             .rtol(1e-11)
             .atol(1e-13)
             .max_steps(300_000)
-            .build(make_rhs(), 0.0, SerialVector::from_slice(&[phi_init, x_init]))
+            .build(
+                make_rhs(),
+                0.0,
+                SerialVector::from_slice(&[phi_init, x_init]),
+            )
             .map_err(|e| format!("{e:?}"))?;
         for (nt, t_out) in valid_targets {
             let (_, y) = cv2
@@ -874,7 +956,15 @@ pub fn compute_edge_inflation_bdf(
             if let (Some(pl), Some(pe), Some(ntot)) = (phi_left_sr, phi_end_sr, n_tot_psr) {
                 if ntot > (nt as f64) + 1.0 {
                     let psr = brentq(
-                        |p| simpson_adaptive(&|q| 1.0 / m1_shape(q, delta, lam_s).1.abs(), p, pe, 1e-9, 20) - (nt as f64),
+                        |p| {
+                            simpson_adaptive(
+                                &|q| 1.0 / m1_shape(q, delta, lam_s).1.abs(),
+                                p,
+                                pe,
+                                1e-9,
+                                20,
+                            ) - (nt as f64)
+                        },
                         pl,
                         pe,
                         1e-10,
@@ -961,19 +1051,26 @@ pub fn run_all_controls() -> Result<ControlsReport, String> {
     if !lcdm.viable {
         return Err("POS_1 failed: not viable".into());
     }
-    let pos1_max_w_err = lcdm.w_z.iter().map(|w| (w + 1.0).abs()).fold(0.0_f64, f64::max);
+    let pos1_max_w_err = lcdm
+        .w_z
+        .iter()
+        .map(|w| (w + 1.0).abs())
+        .fold(0.0_f64, f64::max);
     let pos1_max_e_err = Z_NODES
         .iter()
         .zip(lcdm.e_z.iter())
         .map(|(&z, &e)| (e - (OM0_FID * (1.0 + z).powi(3) + (1.0 - OM0_FID)).sqrt()).abs())
         .fold(0.0_f64, f64::max);
     if pos1_max_w_err >= 1e-13 || pos1_max_e_err >= 1e-11 {
-        return Err(format!("POS_1 tolerance exceeded: w={pos1_max_w_err:e}, E={pos1_max_e_err:e}"));
+        return Err(format!(
+            "POS_1 tolerance exceeded: w={pos1_max_w_err:e}, E={pos1_max_e_err:e}"
+        ));
     }
 
     // POS_2: Copeland-Liddle-Wands (1998) scaling attractor for V ~ exp(-LAM_0 phi)
     let exp_pot = |p: f64| ((-LAM_0 * p).exp(), -LAM_0);
-    let (pts_clw, _) = integrate_frw_bdf(exp_pot, 1.0, 0.0, 0.30, 0.0, &[35.0], 1e-11, 1e-13, false)?;
+    let (pts_clw, _) =
+        integrate_frw_bdf(exp_pot, 1.0, 0.0, 0.30, 0.0, &[35.0], 1e-11, 1e-13, false)?;
     let (p_c, x_c) = pts_clw[0];
     let vt_c = (-LAM_0 * p_c).exp();
     let om_a_c = 0.30 * (-3.0 * 35.0_f64).exp();
@@ -983,7 +1080,8 @@ pub fn run_all_controls() -> Result<ControlsReport, String> {
     let w_clw = (k_c - vt_c) / (k_c + vt_c);
     let err_om_clw = (om_phi_clw - 0.625).abs();
 
-    let (pts_vac, _) = integrate_frw_bdf(exp_pot, 1.0, 0.0, 0.0, 0.0, &[35.0], 1e-11, 1e-13, false)?;
+    let (pts_vac, _) =
+        integrate_frw_bdf(exp_pot, 1.0, 0.0, 0.0, 0.0, &[35.0], 1e-11, 1e-13, false)?;
     let (p_v, x_v) = pts_vac[0];
     let vt_v = (-LAM_0 * p_v).exp();
     let e2_v = vt_v / (1.0 - x_v * x_v / 6.0);
@@ -991,7 +1089,9 @@ pub fn run_all_controls() -> Result<ControlsReport, String> {
     let w_vac = (k_v - vt_v) / (k_v + vt_v);
     let err_w_vac = (w_vac - 0.6).abs();
     if err_om_clw >= 1e-6 || w_clw.abs() >= 1e-6 || err_w_vac >= 1e-7 {
-        return Err(format!("POS_2 failed: err_om={err_om_clw:e}, w_clw={w_clw:e}, err_vac={err_w_vac:e}"));
+        return Err(format!(
+            "POS_2 failed: err_om={err_om_clw:e}, w_clw={w_clw:e}, err_vac={err_w_vac:e}"
+        ));
     }
 
     // POS_3: CVODE tolerance convergence check on benchmark (delta=1e-2, phi_i=0.30)
@@ -1008,7 +1108,9 @@ pub fn run_all_controls() -> Result<ControlsReport, String> {
         .map(|(a, b)| (a - b).abs())
         .fold(0.0_f64, f64::max);
     if !r_tight.viable || !r_loose.viable || tol_diff >= 1e-7 {
-        return Err(format!("POS_3 tolerance convergence failed: diff={tol_diff:e}"));
+        return Err(format!(
+            "POS_3 tolerance convergence failed: diff={tol_diff:e}"
+        ));
     }
 
     // POS_4: Inflection-point analytic asymptotic e-fold check at delta=1e-8
@@ -1047,13 +1149,22 @@ pub fn run_all_controls() -> Result<ControlsReport, String> {
     );
     let shift_w0 = (r_bad_0.w_0 - r_g1_0.w_0).abs();
     let inf_bad = compute_edge_inflation_bdf(1e-6, &[50], 0.7, false)?;
-    if !r_g1_0.viable || !r_bad_0.viable || shift_w0 <= 0.05 || inf_bad.observables[0].status != "insufficient_efolds" {
+    if !r_g1_0.viable
+        || !r_bad_0.viable
+        || shift_w0 <= 0.05
+        || inf_bad.observables[0].status != "insufficient_efolds"
+    {
         return Err("NEG_1 wrong-normalization detector failed".into());
     }
 
     // NEG_2: Steep-edge inflation cutoff detector (delta=1e-5 => N_tot_KG < 50)
     let inf_steep = compute_edge_inflation_bdf(1e-5, &[50, 55, 60], LAM_S, false)?;
-    if inf_steep.n_tot_kg >= 50.0 || inf_steep.observables.iter().any(|o| o.status != "insufficient_efolds") {
+    if inf_steep.n_tot_kg >= 50.0
+        || inf_steep
+            .observables
+            .iter()
+            .any(|o| o.status != "insufficient_efolds")
+    {
         return Err("NEG_2 steep cutoff failed".into());
     }
 
@@ -1117,7 +1228,8 @@ mod tests {
 
     #[test]
     fn edge_inflation_delta_1e6_satisfies_p4_and_p5() {
-        let pt = compute_edge_inflation_bdf(1e-6, &[50, 55, 60], LAM_S, true).expect("delta=1e-6 ok");
+        let pt =
+            compute_edge_inflation_bdf(1e-6, &[50, 55, 60], LAM_S, true).expect("delta=1e-6 ok");
         assert!(pt.n_tot_kg > 135.0 && pt.n_tot_kg < 145.0);
         for obs in &pt.observables {
             assert_eq!(obs.status, "ok");
