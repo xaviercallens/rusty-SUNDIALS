@@ -213,6 +213,15 @@ impl EwaldBasis {
         let fs = f / scale_d;
         let ws = w / scale_d;
         let zs = z / scale_d;
+        let s_min = us.min(vs).min(fs).min(ws).min(zs);
+        let s_max = us.max(vs).max(fs).max(ws).max(zs);
+        if !s_min.is_finite() || !s_max.is_finite() || s_min <= 0.0 || s_max / s_min > 250.0 {
+            return Err(format!(
+                "Anisotropic runaway lattice aspect ratio ({:.1} > 250)",
+                s_max / s_min.max(1e-300)
+            ));
+        }
+        const MAX_EWALD_VECS: usize = 80_000;
         let alpha = -5.0 / 6.0 * fs + dw * ws; // A[2,3]
 
         // Direct ellipsoid: ||A n||^2 < r2_dir = exp_cut / split, n in (Z + 1/2)^5.
@@ -260,6 +269,9 @@ impl EwaldBasis {
                             let vf = fs * nt + alpha * ns;
                             if vf * vf < rem {
                                 direct.push([nu, nv, nt, ns, nz]);
+                                if direct.len() > MAX_EWALD_VECS {
+                                    return Err("Direct Ewald lattice exceeded runaway cap".into());
+                                }
                             }
                         }
                     }
@@ -323,6 +335,9 @@ impl EwaldBasis {
                                     [ku as f64, kv as f64, kf as f64, kw as f64, kz as f64],
                                     mult * phase,
                                 ));
+                                if dual.len() > MAX_EWALD_VECS {
+                                    return Err("Dual Ewald lattice exceeded runaway cap".into());
+                                }
                             }
                         }
                     }

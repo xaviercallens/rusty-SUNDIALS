@@ -293,11 +293,12 @@ pub fn find_vacuum(
     let h_step = 2e-5;
     let mut lambda_lm = 1e-10_f64;
     let mut best_grad_inf = f64::INFINITY;
+    let mut stalled_iters = 0usize;
     let mut converged_iter = 0usize;
 
-    for iter in 0..45 {
+    for iter in 0..35 {
         // Guard against runaway directions (e.g. beyond upper merger edge):
-        if x[..7].iter().any(|v| v.abs() > 6.0) || x[7..].iter().any(|v| v.abs() > 2.0) {
+        if x[..7].iter().any(|v| v.abs() > 4.5) || x[7..].iter().any(|v| v.abs() > 2.0) {
             return VacuumStatus::NotMinimum {
                 reason: format!("Runaway modulus excursion at iter {iter}"),
                 best_grad_inf,
@@ -337,6 +338,11 @@ pub fn find_vacuum(
             }
         };
         let gnorm = norm_inf(&eg.grad_dref);
+        if gnorm < 0.98 * best_grad_inf {
+            stalled_iters = 0;
+        } else {
+            stalled_iters += 1;
+        }
         if gnorm < best_grad_inf {
             best_grad_inf = gnorm;
         }
@@ -344,6 +350,14 @@ pub fn find_vacuum(
 
         if gnorm < 1e-10 {
             break;
+        }
+        if stalled_iters >= 8 && gnorm > 1e-5 {
+            return VacuumStatus::NotMinimum {
+                reason: format!(
+                    "Stagnated above stationary point at iter {iter} (grad_inf={gnorm:.3e})"
+                ),
+                best_grad_inf,
+            };
         }
 
         let hess = match hessian_10x10_fast(&x, flux, &basis, ce_center, h_step) {
