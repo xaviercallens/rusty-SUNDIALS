@@ -6,8 +6,11 @@
 
 #![forbid(unsafe_code)]
 
-use crate::casimir::EwaldBasis;
-use crate::potential::{eval_energy_grad, radial_invariants, EffectiveFluxes, RadialInvariants, L_REF};
+use crate::casimir::{CasimirEval, EwaldBasis};
+use crate::potential::{
+    eval_energy_grad, eval_energy_grad_with_casimir, radial_invariants, EffectiveFluxes,
+    RadialInvariants, L_REF,
+};
 
 /// Outcome of attempting to find a strict 10D local minimum for a flux tuple.
 #[derive(Debug, Clone)]
@@ -140,13 +143,72 @@ pub fn symmetric_eigenvalues_10x10(mut a: [[f64; 10]; 10]) -> Result<[f64; 10], 
     Ok(eigs)
 }
 
-/// 4th-order central-difference symmetric 10x10 Hessian of `grad_dref`.
+#[inline]
+fn col_affects_casimir(col: usize) -> bool {
+    matches!(col, 2..=6 | 9)
+}
+
+fn eval_casimir_at(x: &[f64; 10], basis: &EwaldBasis) -> CasimirEval {
+    basis.eval(
+        L_REF[2] * x[2].exp(),
+        L_REF[3] * x[3].exp(),
+        L_REF[4] * x[4].exp(),
+        L_REF[5] * x[5].exp(),
+        L_REF[6] * x[6].exp(),
+        x[9],
+    )
+}
+
+/// 2nd-order central-difference symmetric 10x10 Hessian for fast Newton iterations
+/// (only 12 Ewald evaluations instead of 40; dims 0, 1, 7, 8 reuse cached Casimir).
+fn hessian_10x10_fast(
+    x: &[f64; 10],
+    flux: EffectiveFluxes,
+    basis: &EwaldBasis,
+    ce_center: CasimirEval,
+    step: f64,
+) -> Result<[[f64; 10]; 10], String> {
+    let mut h = [[0.0; 10]; 10];
+    let inv_2h = 0.5 / step;
+    for col in 0..10 {
+        let mut xm1 = *x;
+        let mut xp1 = *x;
+        xm1[col] -= step;
+        xp1[col] += step;
+        let (gm1, gp1) = if col_affects_casimir(col) {
+            (
+                eval_energy_grad(&xm1, flux, basis)?.grad_dref,
+                eval_energy_grad(&xp1, flux, basis)?.grad_dref,
+            )
+        } else {
+            (
+                eval_energy_grad_with_casimir(&xm1, flux, ce_center)?.grad_dref,
+                eval_energy_grad_with_casimir(&xp1, flux, ce_center)?.grad_dref,
+            )
+        };
+        for row in 0..10 {
+            h[row][col] = (gp1[row] - gm1[row]) * inv_2h;
+        }
+    }
+    for i in 0..10 {
+        for j in (i + 1)..10 {
+            let avg = 0.5 * (h[i][j] + h[j][i]);
+            h[i][j] = avg;
+            h[j][i] = avg;
+        }
+    }
+    Ok(h)
+}
+
+/// 4th-order central-difference symmetric 10x10 Hessian of `grad_dref`
+/// (strict final certification; skips redundant Ewald calls on dims 0, 1, 7, 8).
 pub fn hessian_10x10(
     x: &[f64; 10],
     flux: EffectiveFluxes,
     basis: &EwaldBasis,
     step: f64,
 ) -> Result<[[f64; 10]; 10], String> {
+    let ce_center = eval_casimir_at(x, basis);
     let mut h = [[0.0; 10]; 10];
     let inv_12h = 1.0 / (12.0 * step);
     for col in 0..10 {
@@ -159,10 +221,21 @@ pub fn hessian_10x10(
         xp1[col] += step;
         xp2[col] += 2.0 * step;
 
-        let gm2 = eval_energy_grad(&xm2, flux, basis)?.grad_dref;
-        let gm1 = eval_energy_grad(&xm1, flux, basis)?.grad_dref;
-        let gp1 = eval_energy_grad(&xp1, flux, basis)?.grad_dref;
-        let gp2 = eval_energy_grad(&xp2, flux, basis)?.grad_dref;
+        let (gm2, gm1, gp1, gp2) = if col_affects_casimir(col) {
+            (
+                eval_energy_grad(&xm2, flux, basis)?.grad_dref,
+                eval_energy_grad(&xm1, flux, basis)?.grad_dref,
+                eval_energy_grad(&xp1, flux, basis)?.grad_dref,
+                eval_energy_grad(&xp2, flux, basis)?.grad_dref,
+            )
+        } else {
+            (
+                eval_energy_grad_with_casimir(&xm2, flux, ce_center)?.grad_dref,
+                eval_energy_grad_with_casimir(&xm1, flux, ce_center)?.grad_dref,
+                eval_energy_grad_with_casimir(&xp1, flux, ce_center)?.grad_dref,
+                eval_energy_grad_with_casimir(&xp2, flux, ce_center)?.grad_dref,
+            )
+        };
         for row in 0..10 {
             h[row][col] = (gm2[row] - 8.0 * gm1[row] + 8.0 * gp1[row] - gp2[row]) * inv_12h;
         }
@@ -253,7 +326,8 @@ pub fn find_vacuum(
             }
         }
 
-        let eg = match eval_energy_grad(&x, flux, &basis) {
+        let ce_center = eval_casimir_at(&x, &basis);
+        let eg = match eval_energy_grad_with_casimir(&x, flux, ce_center) {
             Ok(v) => v,
             Err(e) => {
                 return VacuumStatus::NotMinimum {
@@ -268,7 +342,11 @@ pub fn find_vacuum(
         }
         converged_iter = iter;
 
-        let hess = match hessian_10x10(&x, flux, &basis, h_step) {
+        if gnorm < 1e-10 {
+            break;
+        }
+
+        let hess = match hessian_10x10_fast(&x, flux, &basis, ce_center, h_step) {
             Ok(h) => h,
             Err(e) => {
                 return VacuumStatus::NotMinimum {
@@ -277,10 +355,6 @@ pub fn find_vacuum(
                 };
             }
         };
-
-        if gnorm < 1e-10 {
-            break;
-        }
 
         // Compute damped Newton / LM step minimizing ||grad||_2^2
         let mut rhs = [0.0; 10];

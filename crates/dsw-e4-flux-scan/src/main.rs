@@ -81,8 +81,8 @@ fn parse_tuples_file(path: &str) -> Result<Vec<FluxIntegers>, String> {
 fn cmd_scan(args: &[String]) -> ExitCode {
     let mut tuples_path: Option<String> = None;
     let mut out_path: Option<String> = None;
-    let mut split = 1.7_f64;
-    let mut exp_cut = 65.0_f64;
+    let mut split = std::f64::consts::PI;
+    let mut exp_cut = 48.0_f64;
 
     let mut i = 0usize;
     while i < args.len() {

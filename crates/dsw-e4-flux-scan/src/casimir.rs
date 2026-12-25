@@ -225,7 +225,9 @@ impl EwaldBasis {
         let lim_z = (r_dir / zs + 1.0).ceil() as i64;
 
         let mut direct = Vec::new();
-        for iu in -lim_u..lim_u {
+        // Exact inversion symmetry n <-> -n (all half-integers have nu != 0):
+        // iterate only nu > 0 (iu >= 0) and multiply direct sum/gradient by 2.0 in eval().
+        for iu in 0..lim_u {
             let nu = iu as f64 + 0.5;
             let vu2 = (us * nu) * (us * nu);
             if vu2 >= r2_dir {
@@ -266,12 +268,8 @@ impl EwaldBasis {
         }
 
         // Dual ellipsoid: ||A^{-T} k||^2 < r2_dual = exp_cut * split / pi^2, k in Z^5.
-        // Recall:
-        //   q_u = k_u / us
-        //   q_v = k_v / vs
-        //   q_f = k_f / fs
-        //   q_w = (k_w + (5/6)*k_f)/ws - dw * (k_f / fs)
-        //   q_z = k_z / zs
+        // Exact inversion symmetry k <-> -k: store k = 0 with weight +1.0, and only
+        // lexicographically positive k > 0 with weight 2.0 * (-1)^(sum k).
         let r2_dual = exp_cut * split / (PI * PI);
         let r_dual = r2_dual.sqrt();
         let dlim_u = (r_dual * us + 1.0).ceil() as i64;
@@ -280,25 +278,28 @@ impl EwaldBasis {
         let dlim_z = (r_dual * zs + 1.0).ceil() as i64;
 
         let mut dual = Vec::new();
-        for ku in -dlim_u..=dlim_u {
+        for ku in 0..=dlim_u {
             let qu = ku as f64 / us;
             let qu2 = qu * qu;
             if qu2 >= r2_dual {
                 continue;
             }
-            for kv in -dlim_v..=dlim_v {
+            let kv_start = if ku == 0 { 0 } else { -dlim_v };
+            for kv in kv_start..=dlim_v {
                 let qv = kv as f64 / vs;
                 let quv2 = qu2 + qv * qv;
                 if quv2 >= r2_dual {
                     continue;
                 }
-                for kz in -dlim_z..=dlim_z {
+                let kz_start = if ku == 0 && kv == 0 { 0 } else { -dlim_z };
+                for kz in kz_start..=dlim_z {
                     let qz = kz as f64 / zs;
                     let quvz2 = quv2 + qz * qz;
                     if quvz2 >= r2_dual {
                         continue;
                     }
-                    for kf in -dlim_f..=dlim_f {
+                    let kf_start = if ku == 0 && kv == 0 && kz == 0 { 0 } else { -dlim_f };
+                    for kf in kf_start..=dlim_f {
                         let qf = kf as f64 / fs;
                         let rem = r2_dual - quvz2 - qf * qf;
                         if rem <= 0.0 {
@@ -306,14 +307,22 @@ impl EwaldBasis {
                         }
                         let reach_w = rem.sqrt() * ws;
                         let center_w = -(5.0 / 6.0) * kf as f64 + dw * ws * qf;
-                        let kw_lo = (center_w - reach_w).floor() as i64;
+                        let mut kw_lo = (center_w - reach_w).floor() as i64;
                         let kw_hi = (center_w + reach_w).ceil() as i64;
+                        let first_four_zero = ku == 0 && kv == 0 && kz == 0 && kf == 0;
+                        if first_four_zero && kw_lo < 0 {
+                            kw_lo = 0;
+                        }
                         for kw in kw_lo..=kw_hi {
                             let qw = (kw as f64 + (5.0 / 6.0) * kf as f64) / ws - dw * qf;
                             if qw * qw < rem {
                                 let parity = (ku + kv + kf + kw + kz).rem_euclid(2);
                                 let phase = if parity == 0 { 1.0 } else { -1.0 };
-                                dual.push(([ku as f64, kv as f64, kf as f64, kw as f64, kz as f64], phase));
+                                let mult = if first_four_zero && kw == 0 { 1.0 } else { 2.0 };
+                                dual.push((
+                                    [ku as f64, kv as f64, kf as f64, kw as f64, kz as f64],
+                                    mult * phase,
+                                ));
                             }
                         }
                     }
@@ -337,15 +346,17 @@ impl EwaldBasis {
     /// `(ln U, ln V, ln F, ln W, ln Z, dw)` at `(u, v, f, w, z, dw)`.
     pub fn eval(&self, u: f64, v: f64, f: f64, w: f64, z: f64, dw: f64) -> CasimirEval {
         let d = self.scale_d;
-        let us = u / d;
-        let vs = v / d;
-        let fs = f / d;
-        let ws = w / d;
-        let zs = z / d;
+        let inv_d = 1.0 / d;
+        let us = u * inv_d;
+        let vs = v * inv_d;
+        let fs = f * inv_d;
+        let ws = w * inv_d;
+        let zs = z * inv_d;
         let alpha = -5.0 / 6.0 * fs + dw * ws;
         let split = self.split;
+        let z_skip = self.exp_cut + 4.0;
 
-        // 1) Direct sum
+        // 1) Direct sum (half-space; factor 2.0 applied at end)
         let mut hv = 0.0;
         let mut hg = [0.0; 6];
         for &[nu, nv, nt, ns, nz] in &self.direct {
@@ -355,11 +366,16 @@ impl EwaldBasis {
             let vf = fs * nt + alpha * ns;
             let vz = zs * nz;
             let r2 = vu * vu + vv * vv + vf * vf + vw * vw + vz * vz;
-            let (g11, g13) = upper_gamma_11_13_half(split * r2);
-            let r_inv11 = r2.powf(-5.5);
-            let term = g11 * r_inv11;
-            hv += term;
-            let hd = -2.0 * g13 * r_inv11 / r2;
+            let z_arg = split * r2;
+            if z_arg > z_skip {
+                continue;
+            }
+            let (g11, g13) = upper_gamma_11_13_half(z_arg);
+            let inv_r2 = 1.0 / r2;
+            let inv_r4 = inv_r2 * inv_r2;
+            let r_inv11 = inv_r4 * inv_r4 * inv_r2 * inv_r2.sqrt();
+            hv += g11 * r_inv11;
+            let hd = -2.0 * g13 * r_inv11 * inv_r2;
             hg[0] += hd * (vu * vu);
             hg[1] += hd * (vv * vv);
             hg[2] += hd * (vf * (vf - dw * vw));
@@ -367,24 +383,37 @@ impl EwaldBasis {
             hg[4] += hd * (vz * vz);
             hg[5] += hd * (vf * vw);
         }
+        hv *= 2.0;
+        for g in &mut hg {
+            *g *= 2.0;
+        }
 
-        // 2) Dual sum
+        // 2) Dual sum (half-space weights already folded into `phase`)
+        let inv_us = 1.0 / us;
+        let inv_vs = 1.0 / vs;
+        let inv_fs = 1.0 / fs;
+        let inv_ws = 1.0 / ws;
+        let inv_zs = 1.0 / zs;
         let det_a = us * vs * fs * ws * zs;
-        let pi25 = PI.powf(2.5);
-        let pref_dual = pi25 * split.powi(3) / det_a;
+        let pi25 = PI * PI * PI.sqrt();
+        let pref_dual = pi25 * split * split * split / det_a;
         let w_scale = (PI * PI) / split;
 
         let mut lv = 0.0;
         let mut lg = [0.0; 6];
-        for &([ku, kv, kf, kw, kz], phase) in &self.dual {
-            let qu = ku / us;
-            let qv = kv / vs;
-            let qf = kf / fs;
-            let qw = (kw + (5.0 / 6.0) * kf) / ws - dw * qf;
-            let qz = kz / zs;
+        for &([ku, kv, kf, kw, kz], w_phase) in &self.dual {
+            let qu = ku * inv_us;
+            let qv = kv * inv_vs;
+            let qf = kf * inv_fs;
+            let qw = (kw + (5.0 / 6.0) * kf) * inv_ws - dw * qf;
+            let qz = kz * inv_zs;
             let q2 = qu * qu + qv * qv + qf * qf + qw * qw + qz * qz;
-            let (e4, e3) = expn4_and_3(w_scale * q2);
-            let fac = phase * pref_dual;
+            let x_arg = w_scale * q2;
+            if x_arg > z_skip {
+                continue;
+            }
+            let (e4, e3) = expn4_and_3(x_arg);
+            let fac = w_phase * pref_dual;
             lv += fac * e4;
             let ld = -2.0 * fac * w_scale * e3;
             lg[0] += ld * (-qu * qu);

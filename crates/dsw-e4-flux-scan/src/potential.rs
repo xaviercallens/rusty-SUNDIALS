@@ -154,11 +154,12 @@ pub struct EnergyGrad {
     pub wilson_b_curv_dref: f64,
 }
 
-/// Evaluate exact `OM5.Homogeneous` energy and analytic 10D gradient at `x` (`b = 0`).
-pub fn eval_energy_grad(
+/// Evaluate exact `OM5.Homogeneous` energy and analytic 10D gradient at `x` (`b = 0`),
+/// reusing a pre-evaluated `CasimirEval` (exact whenever `(x[2..7], x[9])` are unchanged).
+pub fn eval_energy_grad_with_casimir(
     x: &[f64; 10],
     flux: EffectiveFluxes,
-    basis: &EwaldBasis,
+    ce: crate::casimir::CasimirEval,
 ) -> Result<EnergyGrad, String> {
     let mut l = [0.0; 7];
     let mut sum_log = 0.0;
@@ -216,7 +217,6 @@ pub fn eval_energy_grad(
     g_tree[9] = 0.5 * ell * ell * dw - 0.5 * s1 * ell * dx + 0.5 * s2 * ell * dy;
 
     let cas_pref = casimir_prefactor();
-    let ce = basis.eval(lu, lv, lf, lw, lz, dw);
     let casimir_inner = cas_pref * ce.sum;
     let mut g_cas = [0.0; 10];
     g_cas[2] = cas_pref * ce.grad[0];
@@ -248,6 +248,31 @@ pub fn eval_energy_grad(
         tree_inner,
         wilson_b_curv_dref,
     })
+}
+
+/// Evaluate exact `OM5.Homogeneous` energy and analytic 10D gradient at `x` (`b = 0`).
+pub fn eval_energy_grad(
+    x: &[f64; 10],
+    flux: EffectiveFluxes,
+    basis: &EwaldBasis,
+) -> Result<EnergyGrad, String> {
+    for i in 2..7 {
+        if !x[i].is_finite() || x[i].abs() > 40.0 {
+            return Err("Log-length out of finite bounds".into());
+        }
+    }
+    if !x[9].is_finite() {
+        return Err("Non-finite shear coordinate".into());
+    }
+    let ce = basis.eval(
+        L_REF[2] * x[2].exp(),
+        L_REF[3] * x[3].exp(),
+        L_REF[4] * x[4].exp(),
+        L_REF[5] * x[5].exp(),
+        L_REF[6] * x[6].exp(),
+        x[9],
+    );
+    eval_energy_grad_with_casimir(x, flux, ce)
 }
 
 /// Compute exact radial 3-term invariants `(A, B, C, AC/B^2, eps, eps_mid)` at `(lengths, shears)`.

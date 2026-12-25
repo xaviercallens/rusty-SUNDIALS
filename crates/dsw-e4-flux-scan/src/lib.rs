@@ -211,15 +211,29 @@ mod tests {
         let (g11, g13) = upper_gamma_11_13_half(0.0);
         assert!((g13 / g11 - 5.5).abs() < 1e-14);
 
-        // Ewald split invariance at witnessLengths (split=1.7 vs split=4.0)
+        // Ewald split invariance at witnessLengths (split=1.7 vs split=4.0 vs balanced split=PI, exp_cut=48.0)
         let b1 = EwaldBasis::build(L_REF[2], L_REF[3], L_REF[4], L_REF[5], L_REF[6], 0.0, 1.7, 65.0)
             .expect("b1");
         let b2 = EwaldBasis::build(L_REF[2], L_REF[3], L_REF[4], L_REF[5], L_REF[6], 0.0, 4.0, 85.0)
             .expect("b2");
+        let b3 = EwaldBasis::build(
+            L_REF[2],
+            L_REF[3],
+            L_REF[4],
+            L_REF[5],
+            L_REF[6],
+            0.0,
+            std::f64::consts::PI,
+            48.0,
+        )
+        .expect("b3");
         let ev1 = b1.eval(L_REF[2], L_REF[3], L_REF[4], L_REF[5], L_REF[6], 0.0);
         let ev2 = b2.eval(L_REF[2], L_REF[3], L_REF[4], L_REF[5], L_REF[6], 0.0);
+        let ev3 = b3.eval(L_REF[2], L_REF[3], L_REF[4], L_REF[5], L_REF[6], 0.0);
         let rel_split = (ev1.sum - ev2.sum).abs() / ev1.sum;
+        let rel_balanced = (ev1.sum - ev3.sum).abs() / ev1.sum;
         assert!(rel_split < 1e-13, "split rel diff = {rel_split:.3e}");
+        assert!(rel_balanced < 1e-13, "balanced split=PI rel diff = {rel_balanced:.3e}");
 
         // Compare against Arb-certified interval [1.720530739976e-24, 1.720553916036e-24]
         assert!(
