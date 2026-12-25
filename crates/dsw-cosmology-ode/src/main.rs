@@ -89,7 +89,10 @@ fn run() -> Result<(), String> {
         "  NEG_1 wrong_lam_s(0.7) shift_w0={:.4}, N_tot={:.2} (< 50)",
         ctrl.neg1_shift_w0, ctrl.neg1_n_tot_wrong
     );
-    println!("  NEG_2 steep cutoff delta=1e-5 N_tot_KG={:.2} (< 50)", ctrl.neg2_n_tot_kg_1e5);
+    println!(
+        "  NEG_2 steep cutoff delta=1e-5 N_tot_KG={:.2} (< 50)",
+        ctrl.neg2_n_tot_kg_1e5
+    );
 
     if selftest_only {
         return Ok(());
@@ -125,7 +128,13 @@ fn run() -> Result<(), String> {
                 w_min_all = w_min_all.min(sol.w_min);
                 w0_min = w0_min.min(sol.w_0);
                 w0_max = w0_max.max(sol.w_0);
-                let f = check_m1_future_deceleration_bdf(delta, sol.v0_tilde, sol.phi_0, sol.x_0, OM0_FID);
+                let f = check_m1_future_deceleration_bdf(
+                    delta,
+                    sol.v0_tilde,
+                    sol.phi_0,
+                    sol.x_0,
+                    OM0_FID,
+                );
                 if !f.decelerates_in_future {
                     decel_all = false;
                 }
@@ -245,6 +254,7 @@ fn run() -> Result<(), String> {
     }
 
     let ns_targets = [0.953_f64, 0.9636, 0.9752, 0.984, 1.000];
+    #[allow(clippy::type_complexity)]
     let mut iso_ns: Vec<(usize, f64, Option<(f64, f64, f64, f64)>)> = Vec::new();
     for (n_idx, &nt) in [50usize, 55, 60].iter().enumerate() {
         for &ns_t in &ns_targets {
@@ -322,9 +332,7 @@ fn run() -> Result<(), String> {
         .ok_or_else(|| "empty p3_curves".to_string())?;
     println!(
         "M0'/P3/M_thaw ({dt_m0:.3} s): M0' w0={:.6}..{:.6}, P3 heavy(0.10) w0={:.8}, M_thaw viable={mthaw_ok}/25",
-        m0p_curves[0].2.w_0,
-        m0p_last.2.w_0,
-        p3_last.2.w_0
+        m0p_curves[0].2.w_0, m0p_last.2.w_0, p3_last.2.w_0
     );
     println!(
         "Edge Inflation ({dt_inf:.3} s): delta_crit N50={:.3e} N55={:.3e} N60={:.3e} | max r(red)={max_r_red:.3e} (<1e-6: {}) | max GW={max_gw_red:.3e} (<1e-20: {})",
@@ -410,9 +418,17 @@ fn run() -> Result<(), String> {
         }
         let m1_json = format!(
             "{{\n  \"model\": \"M1_canonical_edge_quintessence\",\n  \"engine\": \"rusty-SUNDIALS CVODE BDF 1-5 (rtol=1e-11, atol=1e-13)\",\n  \"normalization_source\": \"G1 verified (PR #3 & PR #4): v^T K v / M_4^2 = 135/2, lam_s = sqrt(2/15)\",\n  \"lam_s\": {},\n  \"lam_0\": {},\n  \"Om0_fiducial\": {},\n  \"z_ini\": {},\n  \"z_nodes\": {},\n  \"prior_box\": {{\"delta_log10_range\": [-6.0, -1.0], \"phi_i_M4_range\": [-0.3, 1.2], \"plateau_motivation\": \"Intrinsic slow-roll plateau eps_V <= 1 at delta -> 0+ is [-0.3012, +1.3286] M_4\"}},\n  \"summary\": {{\"n_points\": 121, \"n_viable\": {n_viable}, \"global_min_w_z\": {}, \"p2_non_phantom_all\": {}, \"p2_future_deceleration_all\": {decel_all}, \"w0_range\": [{}, {}]}},\n  \"v2_replay_anchors\": [\n{}\n  ],\n  \"grid\": [\n{}\n  ]\n}}\n",
-            fmt_f(LAM_S), fmt_f(LAM_0), fmt_f(OM0_FID), fmt_f(Z_INI), fmt_vec_f(&Z_NODES),
-            fmt_f(w_min_all), w_min_all >= -1.0 - 1e-12, fmt_f(w0_min), fmt_f(w0_max),
-            anchor_strs.join(",\n"), grid_strs.join(",\n"),
+            fmt_f(LAM_S),
+            fmt_f(LAM_0),
+            fmt_f(OM0_FID),
+            fmt_f(Z_INI),
+            fmt_vec_f(&Z_NODES),
+            fmt_f(w_min_all),
+            w_min_all >= -1.0 - 1e-12,
+            fmt_f(w0_min),
+            fmt_f(w0_max),
+            anchor_strs.join(",\n"),
+            grid_strs.join(",\n"),
         );
         fs::write(dir.join("m1_quintessence_grid.json"), m1_json)
             .map_err(|e| format!("write m1_quintessence_grid.json: {e}"))?;
@@ -443,8 +459,12 @@ fn run() -> Result<(), String> {
             .collect();
         let m0_json = format!(
             "{{\n  \"engine\": \"rusty-SUNDIALS CVODE BDF 1-5\",\n  \"Om0_fiducial\": {},\n  \"z_ini\": {},\n  \"z_nodes\": {},\n  \"M0p\": {{\n    \"definition\": \"V(psi) = V_0 + (1/2) m_ref^2 psi^2 with m_ref = sqrt(3) H_0; 1 free parameter psi_i in [0, 1.0] M_4\",\n    \"curves\": [\n{}\n    ]\n  }},\n  \"P3_heavy_trough_control\": {{\n    \"definition\": \"Same quadratic trough at G1/PR#4 exact Ewald mass m_rad/H = 12.516866\",\n    \"curves\": [\n{}\n    ]\n  }},\n  \"M_thaw\": {{\n    \"definition\": \"V(psi) = V_0 * (1 - (1/2) k^2 psi^2), 2 free parameters k in [0.1, 3.0], psi_i in [0, 0.95/k)\",\n    \"n_viable\": {mthaw_ok},\n    \"grid\": [\n{}\n    ]\n  }}\n}}\n",
-            fmt_f(OM0_FID), fmt_f(Z_INI), fmt_vec_f(&Z_NODES),
-            fmt_quad(&m0p_curves), fmt_quad(&p3_curves), mthaw_strs.join(",\n"),
+            fmt_f(OM0_FID),
+            fmt_f(Z_INI),
+            fmt_vec_f(&Z_NODES),
+            fmt_quad(&m0p_curves),
+            fmt_quad(&p3_curves),
+            mthaw_strs.join(",\n"),
         );
         fs::write(dir.join("m0p_and_mthaw_reference.json"), m0_json)
             .map_err(|e| format!("write m0p_and_mthaw_reference.json: {e}"))?;
@@ -460,13 +480,19 @@ fn run() -> Result<(), String> {
                 let val_s = match rec.2 {
                     Some((d, r, a_s, gw10)) => format!(
                         "{{\"delta\": {}, \"r_KG\": {}, \"alpha_s_KG\": {}, \"Omega_GW_h2_10nHz\": {}}}",
-                        fmt_f(d), fmt_f(r), fmt_f(a_s), fmt_f(gw10),
+                        fmt_f(d),
+                        fmt_f(r),
+                        fmt_f(a_s),
+                        fmt_f(gw10),
                     ),
                     None => "null".to_string(),
                 };
                 entries.push(format!("      \"ns_{ns_t:.4}\": {val_s}"));
             }
-            iso_blocks.push(format!("    \"N{nt}\": {{\n{}\n    }}", entries.join(",\n")));
+            iso_blocks.push(format!(
+                "    \"N{nt}\": {{\n{}\n    }}",
+                entries.join(",\n")
+            ));
         }
         let mut scan_strs = Vec::new();
         for p in &scan {
@@ -475,7 +501,9 @@ fn run() -> Result<(), String> {
                 if o.status != "ok" {
                     obs_entries.push(format!(
                         "        \"N{}\": {{\"status\": \"{}\", \"N_tot_KG\": {}}}",
-                        o.n_target, o.status, fmt_f(p.n_tot_kg),
+                        o.n_target,
+                        o.status,
+                        fmt_f(p.n_tot_kg),
                     ));
                 } else {
                     obs_entries.push(format!(
@@ -497,13 +525,22 @@ fn run() -> Result<(), String> {
         }
         let inf_json = format!(
             "{{\n  \"model\": \"M1_edge_inflection_inflation\",\n  \"engine\": \"rusty-SUNDIALS CVODE BDF 1-5 (rtol=1e-11, atol=1e-13)\",\n  \"normalization_source\": \"G1 verified (PR #3 & PR #4): lam_s = sqrt(2/15)\",\n  \"delta_range\": [1.0e-7, 1.0e-5],\n  \"N_targets\": [50, 55, 60],\n  \"delta_crit_insufficient_efolds\": {{\"N50\": {}, \"N55\": {}, \"N60\": {}}},\n  \"summary_P4_P5\": {{\"max_r_over_all_red_tilted_points\": {}, \"P4_r_lt_1e-6_holds_all_red_tilted\": {}, \"max_Omega_GW_h2_nHz_over_red_tilted\": {}, \"P5_Omega_GW_h2_lt_1e-20_holds_all_red_tilted\": {}}},\n  \"iso_ns_theoretical_contours\": {{\n{}\n  }},\n  \"scan\": [\n{}\n  ]\n}}\n",
-            fmt_f(delta_crit[0]), fmt_f(delta_crit[1]), fmt_f(delta_crit[2]),
-            fmt_f(max_r_red), max_r_red < 1e-6, fmt_f(max_gw_red), max_gw_red < 1e-20,
-            iso_blocks.join(",\n"), scan_strs.join(",\n"),
+            fmt_f(delta_crit[0]),
+            fmt_f(delta_crit[1]),
+            fmt_f(delta_crit[2]),
+            fmt_f(max_r_red),
+            max_r_red < 1e-6,
+            fmt_f(max_gw_red),
+            max_gw_red < 1e-20,
+            iso_blocks.join(",\n"),
+            scan_strs.join(",\n"),
         );
         fs::write(dir.join("edge_inflation_p4_p5.json"), inf_json)
             .map_err(|e| format!("write edge_inflation_p4_p5.json: {e}"))?;
-        println!("Wrote 4 deterministic hashed JSON files to {}", dir.display());
+        println!(
+            "Wrote 4 deterministic hashed JSON files to {}",
+            dir.display()
+        );
     }
     Ok(())
 }
