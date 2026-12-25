@@ -1,0 +1,14 @@
+[package]
+name = "dsw-cosmology-ode"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Canonical volume-modulus quintessence (M1, M0', M_thaw) and inflection-point edge inflation (P2, P3, P4, P5) ODE solver built on rusty-SUNDIALS CVODE BDF 1-5 for SocrateAI-Scientific-Cosmology-DeSitterWindow Gate G3."
+
+[dependencies]
+cvode = { path = "../cvode" }
+nvector = { path = "../nvector" }
+
+[[bin]]
+name = "dsw-g3-solver"
+path = "src/main.rs"
