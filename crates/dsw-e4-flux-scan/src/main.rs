@@ -10,9 +10,9 @@ use std::fs::File;
 use std::io::{BufRead, BufReader, Write};
 use std::process::ExitCode;
 
-use dsw_e4_flux_scan::potential::{FluxIntegers, E4_EPS_THRESHOLD};
+use dsw_e4_flux_scan::potential::{E4_EPS_THRESHOLD, FluxIntegers};
 use dsw_e4_flux_scan::run_prescan_controls;
-use dsw_e4_flux_scan::solver::{find_vacuum, VacuumStatus};
+use dsw_e4_flux_scan::solver::{VacuumStatus, find_vacuum};
 use rayon::prelude::*;
 
 fn print_usage() {
@@ -146,6 +146,7 @@ fn cmd_scan(args: &[String]) -> ExitCode {
             .or_default()
             .push(t);
     }
+    #[allow(clippy::type_complexity)]
     let fam_vec: Vec<((i64, i64, i64, i64, i64), Vec<FluxIntegers>)> =
         families.into_iter().collect();
 
@@ -269,12 +270,27 @@ fn cmd_scan(args: &[String]) -> ExitCode {
                 write!(
                     out_file,
                     "    {{\"k\": [{}, {}, {}, {}, {}, {}], \"g\": {}, \"g_eff\": {}, \"n1_thirds\": {}, \"n2_thirds\": {}, \"A\": {:.12e}, \"B\": {:.12e}, \"C\": {:.12e}, \"AC_over_B2\": {:.10}, \"eps\": {:.10}, \"AC_over_B2_zero_shear\": {:.10}, \"eps_zero_shear\": {:.10}, \"eps_lt_1_98\": {}, \"V_dref\": {:.10e}, \"H_min\": {:.6e}, \"grad_inf\": {:.3e}}}",
-                    m.k1, m.k2, m.kp1, m.kp2, m.k_g, m.k3,
-                    ef.g, ef.g_eff, ef.n1_thirds, ef.n2_thirds,
-                    s.radial.a_with_shear, s.radial.b_with_shear, s.radial.c_with_shear,
-                    s.radial.ratio_with_shear, s.radial.eps_with_shear,
-                    s.radial.ratio_zero_shear, s.radial.eps_zero_shear,
-                    s.radial.eps_below_1_98, s.energy_dref, s.hess_min_eig, s.grad_inf
+                    m.k1,
+                    m.k2,
+                    m.kp1,
+                    m.kp2,
+                    m.k_g,
+                    m.k3,
+                    ef.g,
+                    ef.g_eff,
+                    ef.n1_thirds,
+                    ef.n2_thirds,
+                    s.radial.a_with_shear,
+                    s.radial.b_with_shear,
+                    s.radial.c_with_shear,
+                    s.radial.ratio_with_shear,
+                    s.radial.eps_with_shear,
+                    s.radial.ratio_zero_shear,
+                    s.radial.eps_zero_shear,
+                    s.radial.eps_below_1_98,
+                    s.energy_dref,
+                    s.hess_min_eig,
+                    s.grad_inf
                 )?;
             }
         }

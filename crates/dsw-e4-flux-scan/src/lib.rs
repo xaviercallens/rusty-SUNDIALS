@@ -5,6 +5,11 @@
 //! outside `#[cfg(test)]`, zero external C/Fortran dependencies.
 
 #![forbid(unsafe_code)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::too_many_arguments,
+    clippy::approx_constant
+)]
 
 pub mod casimir;
 pub mod potential;
@@ -12,10 +17,10 @@ pub mod solver;
 
 use casimir::EwaldBasis;
 use potential::{
-    eval_energy_grad, radial_invariants, radial_scale, EffectiveFluxes, FluxIntegers,
-    E4_EPS_THRESHOLD, L_REF,
+    E4_EPS_THRESHOLD, EffectiveFluxes, FluxIntegers, L_REF, eval_energy_grad, radial_invariants,
+    radial_scale,
 };
-use solver::{find_vacuum, VacuumStatus};
+use solver::{VacuumStatus, find_vacuum};
 
 /// Summary of one pre-scan control check.
 #[derive(Debug, Clone)]
@@ -212,10 +217,14 @@ mod tests {
         assert!((g13 / g11 - 5.5).abs() < 1e-14);
 
         // Ewald split invariance at witnessLengths (split=1.7 vs split=4.0 vs balanced split=PI, exp_cut=48.0)
-        let b1 = EwaldBasis::build(L_REF[2], L_REF[3], L_REF[4], L_REF[5], L_REF[6], 0.0, 1.7, 65.0)
-            .expect("b1");
-        let b2 = EwaldBasis::build(L_REF[2], L_REF[3], L_REF[4], L_REF[5], L_REF[6], 0.0, 4.0, 85.0)
-            .expect("b2");
+        let b1 = EwaldBasis::build(
+            L_REF[2], L_REF[3], L_REF[4], L_REF[5], L_REF[6], 0.0, 1.7, 65.0,
+        )
+        .expect("b1");
+        let b2 = EwaldBasis::build(
+            L_REF[2], L_REF[3], L_REF[4], L_REF[5], L_REF[6], 0.0, 4.0, 85.0,
+        )
+        .expect("b2");
         let b3 = EwaldBasis::build(
             L_REF[2],
             L_REF[3],
@@ -233,7 +242,10 @@ mod tests {
         let rel_split = (ev1.sum - ev2.sum).abs() / ev1.sum;
         let rel_balanced = (ev1.sum - ev3.sum).abs() / ev1.sum;
         assert!(rel_split < 1e-13, "split rel diff = {rel_split:.3e}");
-        assert!(rel_balanced < 1e-13, "balanced split=PI rel diff = {rel_balanced:.3e}");
+        assert!(
+            rel_balanced < 1e-13,
+            "balanced split=PI rel diff = {rel_balanced:.3e}"
+        );
 
         // Compare against Arb-certified interval [1.720530739976e-24, 1.720553916036e-24]
         assert!(
@@ -251,7 +263,9 @@ mod tests {
     #[test]
     fn analytic_10d_gradient_matches_central_finite_difference() {
         let flux = FluxIntegers::WITNESS.effective();
-        let x0: [f64; 10] = [0.001, -0.002, 0.003, -0.001, 0.002, -0.003, 0.001, 1e-5, -2e-5, -5e-4];
+        let x0: [f64; 10] = [
+            0.001, -0.002, 0.003, -0.001, 0.002, -0.003, 0.001, 1e-5, -2e-5, -5e-4,
+        ];
         let lu = L_REF[2] * x0[2].exp();
         let lv = L_REF[3] * x0[3].exp();
         let lf = L_REF[4] * x0[4].exp();

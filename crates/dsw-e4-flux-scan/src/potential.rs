@@ -10,7 +10,7 @@
 
 use std::f64::consts::PI;
 
-use crate::casimir::{casimir_prefactor, EwaldBasis};
+use crate::casimir::{EwaldBasis, casimir_prefactor};
 
 /// Reference lengths from `OM5.Homogeneous.witnessLengths` (11D Planck units).
 pub const L_REF: [f64; 7] = [

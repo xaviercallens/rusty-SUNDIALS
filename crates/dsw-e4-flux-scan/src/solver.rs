@@ -8,8 +8,8 @@
 
 use crate::casimir::{CasimirEval, EwaldBasis};
 use crate::potential::{
-    eval_energy_grad, eval_energy_grad_with_casimir, radial_invariants, EffectiveFluxes,
-    RadialInvariants, L_REF,
+    EffectiveFluxes, L_REF, RadialInvariants, eval_energy_grad, eval_energy_grad_with_casimir,
+    radial_invariants,
 };
 
 /// Outcome of attempting to find a strict 10D local minimum for a flux tuple.
@@ -505,7 +505,9 @@ pub fn find_vacuum(
     let eig_floor = (10.0 * f64::EPSILON * h_max.abs()).max(1e-6);
     if !(h_min.is_finite() && h_min > eig_floor) {
         return VacuumStatus::NotMinimum {
-            reason: format!("Hessian not strictly positive definite (h_min={h_min:.3e}, floor={eig_floor:.3e})"),
+            reason: format!(
+                "Hessian not strictly positive definite (h_min={h_min:.3e}, floor={eig_floor:.3e})"
+            ),
             best_grad_inf: final_grad_inf,
         };
     }
@@ -542,14 +544,7 @@ pub fn find_vacuum(
     let shears = [x[7], x[8], x[9]];
 
     let basis_zero = match EwaldBasis::build(
-        lengths[2],
-        lengths[3],
-        lengths[4],
-        lengths[5],
-        lengths[6],
-        0.0,
-        split,
-        exp_cut,
+        lengths[2], lengths[3], lengths[4], lengths[5], lengths[6], 0.0, split, exp_cut,
     ) {
         Ok(b) => b,
         Err(e) => {

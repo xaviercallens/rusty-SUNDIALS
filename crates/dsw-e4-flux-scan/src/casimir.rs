@@ -310,7 +310,11 @@ impl EwaldBasis {
                     if quvz2 >= r2_dual {
                         continue;
                     }
-                    let kf_start = if ku == 0 && kv == 0 && kz == 0 { 0 } else { -dlim_f };
+                    let kf_start = if ku == 0 && kv == 0 && kz == 0 {
+                        0
+                    } else {
+                        -dlim_f
+                    };
                     for kf in kf_start..=dlim_f {
                         let qf = kf as f64 / fs;
                         let rem = r2_dual - quvz2 - qf * qf;
@@ -454,15 +458,7 @@ impl EwaldBasis {
 }
 
 /// Direct half-shifted box sum over `|n_i + 1/2| <= k_max + 1/2` for cross-validation.
-pub fn direct_lattice_sum(
-    u: f64,
-    v: f64,
-    f: f64,
-    w: f64,
-    z: f64,
-    dw: f64,
-    k_max: i64,
-) -> f64 {
+pub fn direct_lattice_sum(u: f64, v: f64, f: f64, w: f64, z: f64, dw: f64, k_max: i64) -> f64 {
     let mut sum = 0.0;
     for iu in -k_max..k_max {
         let nu = iu as f64 + 0.5;
