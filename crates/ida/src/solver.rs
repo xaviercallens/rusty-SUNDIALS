@@ -44,6 +44,11 @@ where
     /// In a full implementation, this uses a robust Nordsieck array and Newton-Krylov solver.
     /// Here we implement a simplified Backward Euler step: y_{n+1} = y_n + h * y'_{n+1}
     pub fn solve(&mut self, t_final: Real, h: Real) -> Result<(Real, &[Real]), String> {
+        // Validate step size before touching state.
+        if !h.is_finite() || h <= 0.0 {
+            return Err("Invalid step size: must be finite and strictly positive".into());
+        }
+
         let n = self.y.len();
         let mut t_curr = self.t;
         let mut steps = 0;
@@ -124,5 +129,41 @@ mod tests {
 
         // Exact solution: y(t) = exp(-t). At t=0.01, y ~ 0.9900498
         assert!((solver.y[0] - 0.99).abs() < 1e-2);
+    }
+
+    #[test]
+    fn test_ida_solve_invalid_step_sizes() {
+        // Solve y' = -y as an implicit DAE: F(t, y, y') = y' + y = 0
+        let res_func = |_t: Real, y: &[Real], yp: &[Real], res: &mut [Real]| {
+            res[0] = yp[0] + y[0];
+            Ok(())
+        };
+
+        let y0 = [1.0];
+        let yp0 = [-1.0];
+
+        // Test zero step size
+        {
+            let mut solver = IdaSolver::new(res_func, 0.0, &y0, &yp0);
+            assert!(solver.solve(0.01, 0.0).is_err());
+        }
+
+        // Test negative step size
+        {
+            let mut solver = IdaSolver::new(res_func, 0.0, &y0, &yp0);
+            assert!(solver.solve(0.01, -0.001).is_err());
+        }
+
+        // Test NaN step size
+        {
+            let mut solver = IdaSolver::new(res_func, 0.0, &y0, &yp0);
+            assert!(solver.solve(0.01, f64::NAN).is_err());
+        }
+
+        // Test infinity step size
+        {
+            let mut solver = IdaSolver::new(res_func, 0.0, &y0, &yp0);
+            assert!(solver.solve(0.01, f64::INFINITY).is_err());
+        }
     }
 }
