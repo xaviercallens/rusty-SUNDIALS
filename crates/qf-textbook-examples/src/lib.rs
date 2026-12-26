@@ -97,7 +97,20 @@ pub fn moran_kernel(n: usize, r: f64) -> Vec<Vec<f64>> {
 }
 
 /// `(1 - r^{-i}) / (1 - r^{-n})`, or `i / n` when `r = 1`.
+///
+/// # Panics
+///
+/// Panics if `n == 0` (empty population) or if `i > n` (more mutants than individuals): the value
+/// would not be a fixation probability.
 pub fn moran_exact(n: usize, r: f64, i: usize) -> f64 {
+    assert!(
+        n > 0,
+        "moran_exact: the population size n must be at least 1"
+    );
+    assert!(
+        i <= n,
+        "moran_exact: i = {i} mutants exceed the population size n = {n}"
+    );
     if r == 1.0 {
         i as f64 / n as f64
     } else {
