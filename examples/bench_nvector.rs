@@ -8,13 +8,6 @@
 
 use nvector::{NVector, ParallelVector, SerialVector, SimdVector};
 
-fn wall_ns() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap()
-        .subsec_nanos() as u64
-}
-
 fn bench<F: FnMut()>(label: &str, reps: usize, mut f: F) {
     let t0 = std::time::Instant::now();
     for _ in 0..reps {
