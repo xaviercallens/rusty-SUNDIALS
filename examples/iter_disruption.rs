@@ -110,8 +110,8 @@ fn main() {
     // Initial Conditions
     let mut y0_vec = vec![0.0; neq];
     for i in 0..N_PLASMA {
-        let r = rho_p[i];
-        let th = theta_p[i];
+        let _r = rho_p[i];
+        let _th = theta_p[i];
         let island_width = 0.05; // at t=0
         let island = island_width * island_shape[i];
         y0_vec[i] = te_base[i] * (1.0 + island); // Te(0)
@@ -123,11 +123,11 @@ fn main() {
 
     let initial_state = SerialVector::from_slice(&y0_vec);
 
-    let rhs = move |t: Real, y: &[Real], ydot: &mut [Real]| -> Result<(), String> {
+    let rhs = move |t: Real, _y: &[Real], ydot: &mut [Real]| -> Result<(), String> {
         // Evaluate derivatives analytically to match python model perfectly
         let island_width_dot = 0.35;
 
-        let current_quench = 4.0 * t * (-2.0 * t).exp();
+        let _current_quench = 4.0 * t * (-2.0 * t).exp();
         let current_quench_dot = 4.0 * (-2.0 * t).exp() + 4.0 * t * (-2.0) * (-2.0 * t).exp();
 
         for i in 0..N_PLASMA {

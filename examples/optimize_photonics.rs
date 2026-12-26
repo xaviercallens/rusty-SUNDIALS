@@ -1,7 +1,6 @@
 fn main() {
     // Basic Photonic optimization simulator mimicking the instructions
-    let mut best_eff = 0.001126; // baseline
-    let k_ih = 400.0;
+    let best_eff = 0.001126; // baseline
 
     // We explore the flashing light effect.
     // Instead of continuous 400 umol, we pulse it at higher intensity but with a dark period.

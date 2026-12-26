@@ -1,0 +1,21 @@
+[package]
+name = "dsw-g4-likelihood"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Pure-Rust CVODE BDF cosmological likelihood, Recfast recombination, profiled-chi2 optimizer, and pre-data synthetic controls for SocrateAI-Scientific-Cosmology-DeSitterWindow Gate G4"
+
+[dependencies]
+cvode = { path = "../cvode" }
+nvector = { path = "../nvector" }
+dsw-cosmology-ode = { path = "../dsw-cosmology-ode" }
+qf-bao-distances = { path = "../qf-bao-distances" }
+rayon.workspace = true
+
+[[bin]]
+name = "dsw-g4-selftest"
+path = "src/main.rs"
+
+[[bin]]
+name = "dsw-g4-run"
+path = "src/bin/dsw_g4_run.rs"
