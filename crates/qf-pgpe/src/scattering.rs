@@ -228,7 +228,14 @@ pub fn unwrap(p: &[f64]) -> Vec<f64> {
 }
 
 /// `np.unwrap(a 2 pi / L) L / (2 pi)`: positions unwrapped on the torus of side `l`.
+///
+/// # Panics
+/// Panics if `l` is not finite or not strictly positive (i.e., zero, negative, NaN, or infinite).
 pub fn unwrap_torus(a: &[f64], l: f64) -> Vec<f64> {
+    assert!(
+        l.is_finite() && l > 0.0,
+        "unwrap_torus requires a finite and strictly positive side length `l`"
+    );
     let s: Vec<f64> = a.iter().map(|x| x * 2.0 * PI / l).collect();
     unwrap(&s).into_iter().map(|x| x * l / (2.0 * PI)).collect()
 }
