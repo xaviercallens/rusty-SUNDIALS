@@ -119,8 +119,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let y1_val = y[1];
         let y2_val = y[2];
         let conservation = (y0_val + y1_val + y2_val - 1.0).abs();
-        // Drop the borrow on y before accessing solver stats
-        drop(y);
         if use_csv {
             let steps = solver.num_steps();
             let rhs = solver.num_rhs_evals();
