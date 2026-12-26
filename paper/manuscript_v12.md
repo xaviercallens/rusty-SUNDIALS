@@ -28,10 +28,10 @@ This guarantees monotonic residual reduction provided the FP8 quantization error
 ### 3.1 Extreme-Scale ITER Disruption Visualizations
 The model successfully integrated a 168,000 DOF system capturing the thermal and current quench dynamics. The grid fields were serialized and rendered via the IMAS-ParaView standard.
 
-![Hero Disruption Phase (Thermal Quench)](/Volumes/MacCleanerStorage/xdev/x-rusty-SUNDIALS/rusty-SUNDIALS/data/fusion/vtk_output/iter_disruption_hero.png)
+![Hero Disruption Phase (Thermal Quench)](../data/fusion/vtk_output/iter_disruption_hero.png)
 *Figure 1: Cross-sectional snapshot of the thermal quench displaying the $T_e$ collapse profile.*
 
-![Vacuum Vessel 3D Eddy Currents](/Volumes/MacCleanerStorage/xdev/x-rusty-SUNDIALS/rusty-SUNDIALS/data/fusion/vtk_output/iter_disruption_3d_torus.png)
+![Vacuum Vessel 3D Eddy Currents](../data/fusion/vtk_output/iter_disruption_3d_torus.png)
 *Figure 2: 3D Toroidal rendering of the induced vacuum vessel eddy currents during the disruption.*
 
 ### 3.2 Performance and Cost Benchmarks
