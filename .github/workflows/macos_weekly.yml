@@ -1,0 +1,58 @@
+name: macOS build and test (weekly)
+
+# The macOS leg of ci.yml's build_and_test, moved out of the pull-request and main-push path on 26 Dec 2026:
+# GitHub often cancelled the macOS job before it started, which held every PR and merge. It still runs weekly
+# and can be started by hand (Actions > macOS build and test (weekly) > Run workflow).
+
+on:
+  schedule:
+    - cron: "17 5 * * 0"
+  workflow_dispatch:
+
+concurrency:
+  group: macos-weekly
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  # API keys — sourced ONLY from GitHub Actions Secrets, never hardcoded
+  MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+  GEMINI_API_KEY:  ${{ secrets.GEMINI_API_KEY }}
+  GH_PAT:          ${{ secrets.GH_PAT }}
+  GH_TOKEN:        ${{ secrets.GH_PAT }}
+
+jobs:
+  build_and_test_macos:
+    name: Build and Test (macos-latest, weekly)
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python (pyo3 0.20.3 supports up to 3.12; runner defaults have moved past that)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Cache Dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check Formatting
+        # rustfmt.toml excludes crates/sundials-core/src/generated (Rust 2024 syntax)
+        run: cargo fmt --all -- --check
+
+      - name: Clippy Lints
+        run: cargo clippy --workspace --features experimental -- -D warnings
+
+      - name: Build Workspace
+        run: cargo build --workspace --all-targets --features experimental
+
+      - name: Run Tests
+        run: cargo test --workspace --features experimental
+
