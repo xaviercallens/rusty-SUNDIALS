@@ -125,8 +125,8 @@ class TestSlurmSimulator:
         assert len(job_id) > 0
 
     def test_squeue_lists_submitted_jobs(self, slurm):
-        id1 = slurm.sbatch(make_spec(name="job_a"))
-        id2 = slurm.sbatch(make_spec(name="job_b"))
+        slurm.sbatch(make_spec(name="job_a"))
+        slurm.sbatch(make_spec(name="job_b"))
         statuses = slurm.squeue()
         assert len(statuses) == 2
 
