@@ -8,10 +8,9 @@ import sys, os
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from federated_v11 import (
-    HpcSite, CEA_CADARACHE, ITER_ORG, TU_MUNICH, DEFAULT_SITES,
+    CEA_CADARACHE, ITER_ORG, TU_MUNICH, DEFAULT_SITES,
     NativeGaussianAccountant,
     _clip_gradient, _add_gaussian_noise, _dp_fedavg,
-    _results_to_gradient, _gradient_to_metrics,
     DPFederatedClient, DPFederatedOrchestrator,
     run_federated_dp_experiment,
 )
