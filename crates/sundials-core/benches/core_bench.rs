@@ -1,4 +1,5 @@
-use criterion::{Criterion, black_box, criterion_group, criterion_main};
+use criterion::{Criterion, criterion_group, criterion_main};
+use std::hint::black_box;
 
 // A dummy benchmark for the core components.
 // Once actual functions from sundials-core are stabilized, they can be tested here.

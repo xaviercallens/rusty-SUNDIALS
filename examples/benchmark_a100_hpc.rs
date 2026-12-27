@@ -5,6 +5,7 @@
 //! cargo run --release --example benchmark_a100_hpc --features experimental
 //! ```
 
+#[cfg(feature = "experimental")]
 use std::time::Instant;
 #[cfg(feature = "experimental")]
 use sundials_core::experimental::hpc_exascale::TensorCoreGMRES;
@@ -21,7 +22,6 @@ fn main() {
              Rebuild with: cargo run --release --example benchmark_a100_hpc \
              --features experimental"
         );
-        return;
     }
 
     #[cfg(feature = "experimental")]

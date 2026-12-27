@@ -255,7 +255,7 @@ mod tests {
         fs::write(d.join("f.txt"), "two\n").unwrap();
         let a = collect(&d);
         assert!(a.dirty);
-        let ha = a.dirty_diff_sha256.clone().expect("hash when dirty");
+        let ha = a.dirty_diff_sha256.expect("hash when dirty");
         assert_eq!(ha.len(), 64);
         fs::write(d.join("f.txt"), "three\n").unwrap();
         let b = collect(&d);
@@ -276,7 +276,7 @@ mod tests {
         fs::write(d.join("f.txt"), "one\ntwo\nthree\n").unwrap();
         let before = collect(&d);
         assert!(before.dirty, "setup: tree must be dirty");
-        let h = before.dirty_diff_sha256.clone().expect("hash when dirty");
+        let h = before.dirty_diff_sha256.expect("hash when dirty");
         // Every one of these settings changes what a plain `git diff` prints, or makes it fail outright
         // (diff.external pointing at a program that does not exist).
         for (k, v) in [
