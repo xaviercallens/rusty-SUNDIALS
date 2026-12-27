@@ -192,7 +192,7 @@ def run_solver(rhs, energy, state0, t_end, method="BDF", projection=False,
                 t_cur = t_next
                 energies.append(energy(state))
                 times.append(t_cur)
-            except:
+            except Exception:
                 break
 
         elapsed = time.time() - start
@@ -274,7 +274,7 @@ def validate_projection(hypothesis_json, N=128, eta=1e-3, t_end=0.1):
     """Numerically validate a proposed projection method."""
     try:
         hyp = json.loads(hypothesis_json) if isinstance(hypothesis_json, str) else hypothesis_json
-    except:
+    except Exception:
         return {"valid": False, "reason": "Invalid JSON"}
 
     if not hyp.get("preserves_energy", False):
@@ -525,7 +525,7 @@ def main():
                 hyp = json.loads(hyp_json)
                 method_name = hyp.get("method_name", "Unknown")
                 print(f"    Method: {method_name}")
-            except:
+            except Exception:
                 continue
 
             # Physics gate
