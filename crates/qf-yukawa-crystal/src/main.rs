@@ -337,7 +337,7 @@ fn main() {
                     let n = 289.0;
                     let e_sq_box = sys.energy(&x) / n;
                     let (l0, l1, l2, neg) = hessian_summary(&sys, &x);
-                    let mut xs = x.clone();
+                    let mut xs = x;
                     let mut rng = Rng::new(5);
                     xs.iter_mut().for_each(|v| *v += 1e-3 * rng.gauss());
                     let r = relax(&sys, &xs, FTOL, TMAX).unwrap();
@@ -489,7 +489,7 @@ fn main() {
             jobs.push(Box::new(move || {
                 let sys = square_box(2.0);
                 let x = square(17, 1.0);
-                let mut xs = x.clone();
+                let mut xs = x;
                 let mut rng = Rng::new(5);
                 xs.iter_mut().for_each(|v| *v += 1e-3 * rng.gauss());
                 let r = relax(&sys, &xs, FTOL, TMAX).unwrap();
@@ -982,7 +982,7 @@ fn main() {
                     "{{\"label\":\"triangular\",\"kappa\":{kappa},\"floor\":{}}}",
                     floor_json(&sys, &x, r_exact)
                 ));
-                let mut xn = x.clone();
+                let mut xn = x;
                 let mut rng = Rng::new(3);
                 xn.iter_mut().for_each(|v| *v += 0.1 * a * rng.gauss());
                 let r = relax(&sys, &xn, FTOL, TMAX).unwrap();
