@@ -60,8 +60,8 @@ fn main() -> Result<(), cvode::CvodeError> {
 
         // Output at log-spaced intervals to keep CSV manageable
         let emit = step_count <= 100
-            || (step_count <= 500 && step_count % 10 == 0)
-            || step_count % 50 == 0;
+            || (step_count <= 500 && step_count.is_multiple_of(10))
+            || step_count.is_multiple_of(50);
 
         if emit {
             println!(
