@@ -1,8 +1,6 @@
 import time
 import sys
 import datetime
-import os
-import random
 from auto_latex import publish_discovery
 
 def log(msg, simulated_minute):
@@ -45,7 +43,7 @@ def main():
     for i in range(1, 6):
         time.sleep(1)
         log(f"Attempt {i}/10: Tactic applied: `intro x, apply jfnk_phase_space_conservation`", 5)
-        log(f"Lean 4 Output: unsolved goals.", 5)
+        log("Lean 4 Output: unsolved goals.", 5)
         
     # Min 6
     log("Attempt 6/10: Tactic applied: `exact symplectomorphism_vlasov`", 6)
