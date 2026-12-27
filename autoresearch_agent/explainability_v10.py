@@ -27,7 +27,6 @@ Dependencies:
 from __future__ import annotations
 import json
 import logging
-import os
 import time
 from dataclasses import dataclass, field
 from typing import Optional
@@ -137,7 +136,7 @@ def compute_shap(X: np.ndarray, Y: np.ndarray,
         explainer = shap.TreeExplainer(gbm)
         shap_values = explainer.shap_values(X)
         backend = "shap-treexplainer"
-        logger.info(f"[SHAP] TreeExplainer done.")
+        logger.info("[SHAP] TreeExplainer done.")
     except ImportError:
         # Fallback: permutation importance (no SHAP library needed)
         logger.warning("[SHAP] shap/sklearn not installed — using permutation importance.")
@@ -244,7 +243,6 @@ def run_pysr(X: np.ndarray, y: np.ndarray,
         logger.info("[PySR] Using polynomial regression fallback...")
 
     # Polynomial regression fallback
-    from numpy.polynomial import polynomial as P
     X_norm = (X_sub - X_sub.mean(0)) / (X_sub.std(0) + 1e-10)
 
     # Fit linear + interaction terms (Ridge regression for numerical stability)
