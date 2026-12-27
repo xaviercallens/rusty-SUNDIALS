@@ -72,8 +72,8 @@ fn main() {
             }
             csv += &format!(
                 "{t:.3},{f:.12},{},{}\n",
-                fr.map_or("".into(), |r| format!("{r:.12}")),
-                fr.map_or("".into(), |r| format!("{:.3e}", f - r))
+                fr.map_or(String::new(), |r| format!("{r:.12}")),
+                fr.map_or(String::new(), |r| format!("{:.3e}", f - r))
             );
         }
         let ts = (t / 10.0).round() * 10.0;

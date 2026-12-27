@@ -32,16 +32,14 @@ fn nums_after(text: &str, key: &str, count: usize) -> Vec<f64> {
     for ch in text[pos..].chars().chain(std::iter::once(' ')) {
         if ch.is_ascii_digit() || "+-.eE".contains(ch) {
             tok.push(ch);
-        } else {
-            if !tok.is_empty() {
-                if let Ok(v) = tok.parse::<f64>() {
-                    out.push(v);
-                    if out.len() == count {
-                        return out;
-                    }
+        } else if !tok.is_empty() {
+            if let Ok(v) = tok.parse::<f64>() {
+                out.push(v);
+                if out.len() == count {
+                    return out;
                 }
-                tok.clear();
             }
+            tok.clear();
         }
     }
     panic!("key {key}: found only {} numbers", out.len());
@@ -181,7 +179,7 @@ fn run_blocks_smoke_and_consistency() {
 /// `tests/fixtures/thermal_stat_python.py` (seeds 1..=9; the 3-seed numbers are in the module docs of `thermal.rs`); the Rust side is
 /// recomputed here and compared with the Python mean read from `tests/fixtures/thermal_stat_python.json`.
 #[test]
-#[ignore]
+#[ignore = "slow statistical end-to-end check"]
 fn statistical_base_matches_python() {
     let (n, l, e) = (64usize, 32.0, 0.60);
     // seeds: QF_STAT_SEEDS (default 1..=9, the seeds of thermal_stat_python.json), three threads at a time
