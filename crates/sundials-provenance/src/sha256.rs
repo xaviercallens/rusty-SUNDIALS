@@ -169,6 +169,17 @@ mod tests {
     }
 
     #[test]
+    fn to_hex_empty() {
+        assert_eq!(to_hex(b""), "");
+    }
+
+    #[test]
+    fn to_hex_letters_and_zero() {
+        // Covers leading zero (0x00->"00"), low nibble (0x0f->"0f"), and letters 'a'..'f'.
+        assert_eq!(to_hex(&[0x00, 0x0f, 0xa5, 0xff]), "000fa5ff");
+    }
+
+    #[test]
     fn nist_abc() {
         assert_eq!(
             hex_digest(b"abc"),
