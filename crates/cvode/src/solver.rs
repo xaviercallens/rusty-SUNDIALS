@@ -500,12 +500,8 @@ where
 
             // Evaluate f at predicted point
             let mut f_pred = vec![0.0; self.n];
-            (self.rhs)(t_new, y_pred.as_slice(), &mut f_pred).map_err(|msg| {
-                CvodeError::RhsError {
-                    t: t_new,
-                    msg: msg.clone(),
-                }
-            })?;
+            (self.rhs)(t_new, y_pred.as_slice(), &mut f_pred)
+                .map_err(|msg| CvodeError::RhsError { t: t_new, msg })?;
             self.nfe += 1;
 
             // --- Jacobian management: recompute or reuse ---
@@ -592,10 +588,8 @@ where
                 }
 
                 let mut f_new = vec![0.0; self.n];
-                (self.rhs)(t_new, &y_new, &mut f_new).map_err(|msg| CvodeError::RhsError {
-                    t: t_new,
-                    msg: msg.clone(),
-                })?;
+                (self.rhs)(t_new, &y_new, &mut f_new)
+                    .map_err(|msg| CvodeError::RhsError { t: t_new, msg })?;
                 self.nfe += 1;
 
                 // H8: count Newton iterations for paper instrumentation
