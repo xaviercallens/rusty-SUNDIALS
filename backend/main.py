@@ -1,7 +1,6 @@
 import os
 import json
 import time
-import math
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
@@ -31,7 +30,7 @@ DB_FILE = os.path.join(os.path.dirname(__file__), "storage.json")
 
 def load_db():
     if os.path.exists(DB_FILE):
-        with open(DB_FILE, "r") as f:
+        with open(DB_FILE) as f:
             return json.load(f)
     return {
         "visualizations": [
@@ -338,7 +337,7 @@ def trigger_poc():
         subprocess.run(["python3", script_path], check=True)
     poc_file = os.path.join(DATA_DIR, "fusion", "poc_output", "v12_poc_results.json")
     if os.path.exists(poc_file):
-        with open(poc_file, "r") as f:
+        with open(poc_file) as f:
             data = json.load(f)
         # AUDIT 2026-09-27: reproduce_v12_poc.py computes these curves from
         # closed-form expressions (cpu=(dof/1000)**2*0.05, fp8_res*=0.78 then
