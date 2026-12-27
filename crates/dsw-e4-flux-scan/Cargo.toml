@@ -1,0 +1,13 @@
+[package]
+name = "dsw-e4-flux-scan"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Pure-Rust Ewald/Poisson 5D Casimir & 10D homogeneous de Sitter flux-scan engine for DeSitterWindow Gate G5 (E4)"
+
+[dependencies]
+rayon.workspace = true
+
+[[bin]]
+name = "dsw-e4-scan"
+path = "src/main.rs"
