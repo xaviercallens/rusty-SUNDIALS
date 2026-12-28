@@ -25,7 +25,9 @@ pub fn s_classical(w: f64, phi: f64) -> f64 {
 pub fn s_born_unconstrained(w: f64, phi: f64) -> (f64, f64) {
     let f = |theta: f64| -> f64 {
         let t1 = (2.0 + 2.0 * theta.cos()).max(0.0).sqrt();
-        let t2 = (1.0 + w * w + 2.0 * w * (theta + phi).cos()).max(0.0).sqrt();
+        let t2 = (1.0 + w * w + 2.0 * w * (theta + phi).cos())
+            .max(0.0)
+            .sqrt();
         t1 + t2
     };
 
@@ -137,9 +139,7 @@ fn main() {
         let (sb, _) = s_born_unconstrained(w, 0.0);
         let diff = (sb - sc).abs();
         assert!(diff < 1e-10, "Échec N1 pour w={w}: diff={diff}");
-        println!(
-            "  [OK] N1 (Φ=0, w={w:.4}): S^C={sc:.12}, S^B={sb:.12}, |Δ|={diff:.2e}"
-        );
+        println!("  [OK] N1 (Φ=0, w={w:.4}): S^C={sc:.12}, S^B={sb:.12}, |Δ|={diff:.2e}");
     }
 
     // N2 : w = 0 (arbre ouvert)
