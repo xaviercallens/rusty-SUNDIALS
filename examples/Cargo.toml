@@ -13,6 +13,7 @@ experimental-nls-v2 = ["cvode/experimental-nls-v2"]
 cvode = { path = "../crates/cvode" }
 nvector = { path = "../crates/nvector" }
 sundials-core = { path = "../crates/sundials-core" }
+sundials-provenance = { path = "../crates/sundials-provenance" }
 rayon.workspace = true
 tokio = { version = "1.0", features = ["full"] }
 
@@ -162,3 +163,9 @@ test = true
 [[example]]
 name = "atol_monitor_experiment"
 path = "atol_monitor_experiment.rs"
+
+# Born-CHSH Phase A cross-validation (Veridials provenance + N1-N4, P1, P3 unit tests).
+[[example]]
+name = "born_chsh_phase_a"
+path = "born_chsh_phase_a.rs"
+test = true
